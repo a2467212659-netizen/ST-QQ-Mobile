@@ -97,12 +97,28 @@ function openThemeManager(){
   panel.scrollIntoView({block:'start',behavior:'smooth'});
  },220);
 }
-function themeShortcut(){
- const header=document.querySelector('#chat .welcomePanel .welcomeShortcuts');
- if(!header||header.querySelector('.stqq-theme-shortcut'))return;
- const btn=el('button','menu_button stqq-theme-shortcut');btn.type='button';btn.title='美化管理助手（原作者 inkfoxxxx）';btn.setAttribute('aria-label',btn.title);
- btn.append(el('i','fa-solid fa-palette'));btn.addEventListener('click',e=>{e.stopPropagation();openThemeManager();});header.append(btn);
+function syncBackgroundEntry(){
+ const panel=document.getElementById('theme-manager-panel');
+ const toggle=document.getElementById('backgrounds-drawer-toggle')||document.querySelector('#logo_block .drawer-toggle');
+ const background=document.getElementById('Backgrounds');
+ if(!panel||!toggle||!background)return;
+ const actions=panel.querySelector('#manage-bgs-btn')?.parentElement;
+ if(!actions)return;
+ if(!document.getElementById('stqq-native-bg')){
+  const btn=el('button','menu_button','选择背景');btn.type='button';btn.id='stqq-native-bg';
+  btn.title='打开原生背景选择、上传与文件夹管理';
+  btn.addEventListener('click',()=>{if(background.classList.contains('closedDrawer'))toggle.click();});
+  actions.append(btn);
+ }
+ const header=background.querySelector('.bg-header-row-1')||background.querySelector('#bg-header-fixed');
+ if(header&&!document.getElementById('stqq-bg-back')){
+  const back=el('button','menu_button menu_button_icon');back.type='button';back.id='stqq-bg-back';back.title='返回美化管理';back.setAttribute('aria-label',back.title);back.append(el('i','fa-solid fa-arrow-left'));
+  back.addEventListener('click',()=>{if(!background.classList.contains('closedDrawer'))toggle.click();openThemeManager();});
+  header.prepend(back);
+ }
+ toggle.classList.add('stqq-bg-hidden');
 }
+
 
 function groupList(list){
  if(!settings.home){restore(list);return;}
@@ -156,9 +172,9 @@ function groupList(list){
  }
  list.insertBefore(wrapper,more||null);list.classList.add('stqq-grouped');panels.set(list,{wrapper,signature,items:all});
 }
-function scan(){frame=0;settingsPanel();themeShortcut();document.querySelectorAll('#chat .welcomePanel .welcomeHeaderVersionDisplay').forEach(node=>{const match=node.textContent.match(/SillyTavern\s+v?\d+(?:\.\d+)+(?:-[\w.]+)?/i);if(match&&node.dataset.stqqVersion!==match[0])node.dataset.stqqVersion=match[0];});document.querySelectorAll('#chat .welcomePanel .recentChatList').forEach(groupList);}
+function scan(){frame=0;settingsPanel();syncBackgroundEntry();document.querySelectorAll('#chat .welcomePanel .welcomeHeaderVersionDisplay').forEach(node=>{const match=node.textContent.match(/SillyTavern\s+v?\d+(?:\.\d+)+(?:-[\w.]+)?/i);if(match&&node.dataset.stqqVersion!==match[0])node.dataset.stqqVersion=match[0];});document.querySelectorAll('#chat .welcomePanel .recentChatList').forEach(groupList);}
 function schedule(){if(!frame)frame=requestAnimationFrame(scan);}
 function start(){if(observer)return;settings={...defaults,...context()?.extensionSettings?.[KEY]};delete settings.words;apply();observer=new MutationObserver(schedule);observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class'],characterData:true});schedule();}
-export function onDisable(){observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-message-words,#stqq-chat-words,.stqq-theme-shortcut').forEach(n=>n.remove());}
+export function onDisable(){observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-bg-hidden').forEach(n=>n.classList.remove('stqq-bg-hidden'));document.querySelectorAll('#stqq-native-bg,#stqq-bg-back').forEach(n=>n.remove());document.querySelectorAll('.stqq-message-words,#stqq-chat-words,.stqq-theme-shortcut').forEach(n=>n.remove());}
 export function onEnable(){start();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
