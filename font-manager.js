@@ -51,7 +51,7 @@ async function apply(){
   const style=node('style');style.id='stqq-font-applied';
   const declaration='font-family:'+quoted(name)+',var(--mainFontFamily, sans-serif)!important;';
   // Avoid overriding icon fonts or embedded frames.
-  style.textContent=s.scope==='global'?'body,body :is(button,input,textarea,select,label,.mes_text,.mes_text p,.mes_text span,.mes_text div,.mes_text li,.mes_text blockquote,.stqq-label,.stqq-date):not([class*="fa-"]):not(.fa):not([class*="icon"]) { '+declaration+' }':'#chat .mes_text,#chat .mes_text :is(p,span,div,li,blockquote,strong,em,h1,h2,h3,h4,h5,h6,a):not([class*="fa-"]):not(.fa):not([class*="icon"]) { '+declaration+' }';
+  style.textContent=s.scope==='global'?'body,body :where(button,input,textarea,select,label,p,span,div,li,blockquote,strong,em,b,small,h1,h2,h3,h4,h5,h6,a,summary,td,th):not([class*="fa-"]):not(.fa):not(.fas):not(.far):not(.fab):not(.fal):not(.fad):not(.material-icons):not([class*="icon"]):not([aria-hidden="true"]):not(svg):not(svg *) { '+declaration+' }':'#chat .mes_text,#chat .mes_text :is(p,span,div,li,blockquote,strong,em,h1,h2,h3,h4,h5,h6,a):not([class*="fa-"]):not(.fa):not([class*="icon"]) { '+declaration+' }';
   document.head.append(style);appliedStyle=style;
  }catch(e){if(ticket===generation){clearApplied();notify(e.message||'字体加载失败',true);}else link?.remove();}
 }
@@ -99,7 +99,7 @@ export function openFontManager(){
  const head=node('div','stqq-font-head');head.append(node('strong','','字体管理'),btn('关闭',()=>d.close()));
  const body=node('div','stqq-font-body'),settings=node('div','stqq-font-card'),add=node('details','stqq-font-card'),lib=node('div','stqq-font-card');
  const toggle=node('input');toggle.type='checkbox';toggle.checked=s.enabled;const tl=node('label','stqq-font-check');tl.append(toggle,node('span','','启用自定义字体'));toggle.onchange=()=>{s.enabled=toggle.checked;save();void apply();};
- const scope=node('select','text_pole');for(const [v,t] of [['chat','聊天正文'],['global','常用界面及聊天正文']]){const o=node('option','',t);o.value=v;scope.append(o);}scope.value=s.scope;scope.onchange=()=>{s.scope=scope.value;save();void apply();};
+ const scope=node('select','text_pole');for(const [v,t] of [['chat','聊天字体'],['global','全部字体']]){const o=node('option','',t);o.value=v;scope.append(o);}scope.value=s.scope;scope.onchange=()=>{s.scope=scope.value;save();void apply();};
  settings.append(tl,field('应用范围',scope),btn('恢复主题默认字体',()=>{s.enabled=false;s.selected='';toggle.checked=false;save();clearApplied();render();}));
  add.append(node('summary','','＋ 添加字体'));
  const name=input('字体名称 / 在线 CSS 的真实 family'),tag=input('分类标签（选填）'),raw=node('textarea','text_pole');raw.placeholder='HTTPS 字体链接、@import 或 @font-face';raw.rows=3;
