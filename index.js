@@ -3,6 +3,8 @@ let observer, frame=0;
 const defaults={ext:true,home:true};
 let settings={...defaults};
 const expanded=new Map();
+const showAllLists=new WeakMap();
+const DEFAULT_VISIBLE_GROUPS=5;
 const panels=new WeakMap();
 function context(){return window.SillyTavern?.getContext?.();}
 function apply(){document.documentElement.classList.toggle('stqq-ext',settings.ext);document.documentElement.classList.toggle('stqq-home',settings.home);}
@@ -38,7 +40,8 @@ function groupList(list){
  const all=[...list.querySelectorAll(':scope > .recentChat')];
  const old=panels.get(list);
  const more=list.querySelector(':scope > .showMoreChats');
- const signature=JSON.stringify(all.map(x=>[identity(x),x.dataset.file,x.classList.contains('hidden'),nameOf(x),labelOf(x),countOf(x),x.querySelector('.chatDate')?.textContent,x.querySelector('.chatDate')?.title]));
+ const showAll=showAllLists.get(list)===true;
+ const signature=JSON.stringify([showAll,all.map(x=>[identity(x),x.dataset.file,x.classList.contains('hidden'),nameOf(x),labelOf(x),countOf(x),x.querySelector('.chatDate')?.textContent,x.querySelector('.chatDate')?.title])]);
  if(old&&old.signature===signature&&old.items.every((x,i)=>x===all[i])&&old.wrapper.isConnected)return;
  restore(list);
  if(!all.length)return;
@@ -65,8 +68,7 @@ function groupList(list){
   meta.append(lower);
   row.append(text,meta);return row;
  }
- for(const [key,items] of ordered){
-  if(!items.some(x=>!x.classList.contains('hidden')))continue;
+ for(const [key,items] of (showAll?ordered:ordered.slice(0,DEFAULT_VISIBLE_GROUPS))){
   const latest=items[0];
   if(items.length===1){const row=visualRow(latest,nameOf(latest));row.addEventListener('click',()=>latest.click());wrapper.append(row);continue;}
   const group=el('div','stqq-group'),head=visualRow(latest,nameOf(latest),false);
@@ -75,6 +77,12 @@ function groupList(list){
   for(const [i,item] of items.entries()){const label=labelOf(item);const row=visualRow(item,label===nameOf(item)?'对话 '+(items.length-i):label);row.title=item.dataset.file||'';row.addEventListener('click',()=>item.click());children.append(row);}
   function sync(){const open=expanded.get(key)===true;children.hidden=!open;head.setAttribute('aria-expanded',String(open));arrow.classList.toggle('stqq-rotated',open);}
   head.addEventListener('click',()=>{expanded.set(key,!expanded.get(key));sync();});sync();group.append(head,children);wrapper.append(group);
+ }
+ if(ordered.length>DEFAULT_VISIBLE_GROUPS){
+  const btn=el('button','menu_button menu_button_icon stqq-show-more');btn.type='button';
+  btn.append(el('i','fa-solid '+(showAll?'fa-chevron-up':'fa-chevron-down')),el('span','',showAll?'收起':'展开更多'));
+  btn.setAttribute('aria-expanded',String(showAll));
+  btn.addEventListener('click',()=>{showAllLists.set(list,!showAll);schedule();});wrapper.append(btn);
  }
  list.insertBefore(wrapper,more||null);list.classList.add('stqq-grouped');panels.set(list,{wrapper,signature,items:all});
 }
