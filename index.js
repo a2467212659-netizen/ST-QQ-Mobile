@@ -83,34 +83,21 @@ function messageCount(msg){
  const count=contentCount(text);messageCounts.set(msg,{text,count});return count;
 }
 function formatCount(n){return n.toLocaleString('zh-CN')+' 字';}
-const historyCache=new Map(),historyQueue=[];
-let historyActive=0;
-function historyKey(item){return JSON.stringify([item.dataset.group||'',item.dataset.avatar||'',item.dataset.file||'',countOf(item),item.querySelector('.chatDate')?.title||'',item.querySelector('.chatMessage')?.title||'']);}
-function pumpHistory(){while(historyActive<2&&historyQueue.length){historyActive++;Promise.resolve().then(historyQueue.shift()).finally(()=>{historyActive--;pumpHistory();});}}
-function historyCount(item){
- const key=historyKey(item);
- if(historyCache.has(key))return historyCache.get(key);
- const promise=new Promise(resolve=>{historyQueue.push(async()=>{
-  try{
-   const ctx=context(),file=item.dataset.file,group=!!item.dataset.group;
-   if(!settings.words||!observer||!file||!ctx?.getRequestHeaders||(!group&&!item.dataset.avatar))throw Error('Unavailable');
-   const response=await fetch(group?'/api/chats/group/get':'/api/chats/get',{method:'POST',headers:ctx.getRequestHeaders(),credentials:'same-origin',body:JSON.stringify(group?{id:file}:{ch_name:nameOf(item),file_name:file.replace(/\.jsonl$/i,''),avatar_url:item.dataset.avatar})});
-   if(!response.ok)throw Error('Read failed');
-   const data=await response.json();if(!Array.isArray(data))throw Error('Unexpected chat');
-   resolve(data.reduce((sum,msg)=>sum+messageCount(msg),0));
-  }catch{historyCache.delete(key);resolve(null);}
- });pumpHistory();});
- historyCache.set(key,promise);if(historyCache.size>250)historyCache.delete(historyCache.keys().next().value);return promise;
+function fileSizeOf(item){return item.querySelector('.fileSize')?.textContent.trim()||'';}
+function sizeBytes(text){
+ const m=String(text).match(/^\s*([\d.,]+)\s*(B|Bytes?|[KMGT]i?B)\s*$/i);
+ if(!m)return null;
+ const n=Number(m[1].replace(/,/g,'')),unit=m[2].toUpperCase();
+ const power=unit.startsWith('K')?1:unit.startsWith('M')?2:unit.startsWith('G')?3:unit.startsWith('T')?4:0;
+ return Number.isFinite(n)?n*1024**power:null;
 }
-function historyLabel(items){
- const button=el('button','stqq-word-stat','统计正文');button.type='button';
- button.title='仅统计已加载存档的 AI content 正文；点击计算';
- button.addEventListener('click',async e=>{
-  e.stopPropagation();if(button.disabled)return;button.disabled=true;button.textContent='统计中…';
-  const counts=await Promise.all(items.map(historyCount));if(!button.isConnected)return;
-  button.disabled=false;button.textContent=counts.some(n=>n===null)?'统计不完整 · 重试':'正文 '+formatCount(counts.reduce((a,b)=>a+b,0));
- });
- return button;
+function fileSizeLabel(items){
+ if(items.length===1)return fileSizeOf(items[0])||'大小未知';
+ const sizes=items.map(x=>sizeBytes(fileSizeOf(x)));
+ if(sizes.some(n=>n===null))return '总大小未知';
+ let n=sizes.reduce((a,b)=>a+b,0),i=0;
+ while(n>=1024&&i<4){n/=1024;i++;}
+ return '约 '+Number(n.toFixed(2))+' '+['B','KB','MB','GB','TB'][i];
 }
 function setText(node,text){if(node.textContent!==text)node.textContent=text;}
 function scanWords(){
@@ -118,11 +105,7 @@ function scanWords(){
  if(!settings.words||!root||!Array.isArray(chat)||ctx?.getCurrentChatId?.()==null||root.querySelector('.welcomePanel')){
   document.querySelectorAll('.stqq-message-words,#stqq-chat-words').forEach(n=>n.remove());return;
  }
- let total=0;for(const msg of chat)total+=messageCount(msg);
- let totalNode=document.getElementById('stqq-chat-words');
- const host=document.getElementById('send_form');
- if(host&&!totalNode){totalNode=el('div','stqq-chat-words');totalNode.id='stqq-chat-words';host.before(totalNode);}
- if(totalNode)setText(totalNode,'本对话正文 '+formatCount(total));
+ document.getElementById('stqq-chat-words')?.remove();
  for(const row of root.querySelectorAll('.mes[mesid]')){
   const msg=chat[Number(row.getAttribute('mesid'))], target=row.querySelector('.ch_name')||row.querySelector('.mes_block');
   let badge=row.querySelector('.stqq-message-words');
@@ -138,7 +121,7 @@ function groupList(list){
  const old=panels.get(list);
  const more=list.querySelector(':scope > .showMoreChats');
  const showAll=showAllLists.get(list)===true;
- const signature=JSON.stringify([showAll,settings.words,all.map(x=>[identity(x),x.dataset.avatar,x.dataset.group,x.dataset.file,x.classList.contains('hidden'),nameOf(x),labelOf(x),countOf(x),x.querySelector('.chatDate')?.textContent,x.querySelector('.chatDate')?.title])]);
+ const signature=JSON.stringify([showAll,all.map(x=>[identity(x),x.dataset.avatar,x.dataset.group,x.dataset.file,x.classList.contains('hidden'),nameOf(x),labelOf(x),countOf(x),fileSizeOf(x),x.querySelector('.chatDate')?.textContent,x.querySelector('.chatDate')?.title])]);
  if(old&&old.signature===signature&&old.items.every((x,i)=>x===all[i])&&old.wrapper.isConnected)return;
  restore(list);
  if(!all.length)return;
@@ -162,7 +145,7 @@ function groupList(list){
    del.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(item.isConnected&&nativeDelete.isConnected)nativeDelete.click();});
    lower.append(del);
   }
-  meta.append(lower);if(settings.words)meta.append(historyLabel(statItems));
+  meta.append(lower);meta.append(el('span','stqq-file-size',fileSizeLabel(statItems)));
   row.append(text,meta);return row;
  }
  for(const [key,items] of (showAll?ordered:ordered.slice(0,DEFAULT_VISIBLE_GROUPS))){
@@ -186,6 +169,6 @@ function groupList(list){
 function scan(){frame=0;settingsPanel();scanWords();document.querySelectorAll('#chat .welcomePanel .welcomeHeaderVersionDisplay').forEach(node=>{const match=node.textContent.match(/SillyTavern\s+v?\d+(?:\.\d+)+(?:-[\w.]+)?/i);if(match&&node.dataset.stqqVersion!==match[0])node.dataset.stqqVersion=match[0];});document.querySelectorAll('#chat .welcomePanel .recentChatList').forEach(groupList);}
 function schedule(){if(!frame)frame=requestAnimationFrame(scan);}
 function start(){if(observer)return;settings={...defaults,...context()?.extensionSettings?.[KEY]};apply();observer=new MutationObserver(schedule);observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class'],characterData:true});schedule();}
-export function onDisable(){observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-message-words,#stqq-chat-words').forEach(n=>n.remove());historyCache.clear();}
+export function onDisable(){observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-message-words,#stqq-chat-words').forEach(n=>n.remove());}
 export function onEnable(){start();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
