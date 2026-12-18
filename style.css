@@ -148,3 +148,13 @@ html.stqq-home #chat .welcomePanel .stqq-card:focus-visible,html.stqq-home #chat
 /* v1.5: grouped view has its own five-card display limit. */
 html.stqq-home #chat .welcomePanel .recentChatList.stqq-grouped > .showMoreChats {display:none!important;}
 html.stqq-home #chat .welcomePanel .stqq-show-more {align-self:center;display:flex;align-items:center;justify-content:center;gap:6px;width:auto;min-height:32px;padding:5px 12px;margin:2px 0;}
+
+/* v1.6: independent avatar thumbnails, not native lazy-load elements. */
+html.stqq-home #chat .welcomePanel .stqq-avatar {position:relative;display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;overflow:hidden;border-radius:50%!important;background:var(--SmartThemeBlurTintColor,transparent);border:1px solid var(--SmartThemeBorderColor,currentColor);box-sizing:border-box;}
+html.stqq-home #chat .welcomePanel .stqq-avatar-img {position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none!important;object-fit:cover!important;border-radius:50%!important;display:block!important;visibility:visible!important;opacity:0!important;margin:0!important;}
+html.stqq-home #chat .welcomePanel .stqq-avatar-img.stqq-loaded {opacity:1!important;}
+html.stqq-home #chat .welcomePanel .stqq-avatar-fallback {opacity:.45;font-size:18px;}
+html.stqq-home #chat .welcomePanel .stqq-avatar-group {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:1px;}
+html.stqq-home #chat .welcomePanel .stqq-avatar-group .stqq-avatar-img {position:relative;inset:auto;border-radius:0!important;min-width:0;min-height:0;}
+html.stqq-home #chat .welcomePanel .stqq-avatar-group .stqq-avatar-fallback {position:absolute;inset:0;display:grid;place-items:center;}
+html.stqq-home #chat .welcomePanel .stqq-children .stqq-avatar {width:36px;height:36px;flex-basis:36px;}
