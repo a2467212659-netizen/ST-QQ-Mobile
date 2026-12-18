@@ -64,42 +64,6 @@ function renderAvatar(item){
  }else if(sources.length)box.append(makeImage(sources));
  return box;
 }
-// Read only the requested chat, lazily when its group is expanded.
-const personaCache=new Map(), personaQueue=[];
-let personaActive=0;
-function personaKey(item){return JSON.stringify([item.dataset.group||'',item.dataset.avatar||'',item.dataset.file||'',countOf(item),item.querySelector('.chatDate')?.title||'']);}
-function getPersona(item){
- const key=personaKey(item);
- if(personaCache.has(key))return personaCache.get(key);
- const promise=new Promise(resolve=>{personaQueue.push(async()=>{
-  try{
-   const {getRequestHeaders}=await import('/script.js');
-   const group=!!item.dataset.group,file=item.dataset.file;
-   if(!file||(!group&&!item.dataset.avatar)){resolve('');return;}
-   const response=await fetch(group?'/api/chats/group/get':'/api/chats/get',{
-    method:'POST',headers:getRequestHeaders(),credentials:'same-origin',
-    body:JSON.stringify(group?{id:file}:{ch_name:nameOf(item),file_name:file.replace(/\.jsonl$/i,''),avatar_url:item.dataset.avatar})
-   });
-   if(!response.ok)throw Error('Chat read failed');
-   const data=await response.json();
-   if(!Array.isArray(data))throw Error('Unexpected chat format');
-   // Most recent actual user message takes precedence over the old header name.
-   let name='';
-   for(let i=data.length-1;i>=0;i--){const msg=data[i];if(msg?.is_user===true&&typeof msg.name==='string'&&msg.name.trim()){name=msg.name.trim();break;}}
-   if(!name&&typeof data[0]?.user_name==='string')name=data[0].user_name.trim();
-   resolve(name);
-  }catch{personaCache.delete(key);resolve('');}
- });pumpPersona();});
- personaCache.set(key,promise);if(personaCache.size>200)personaCache.delete(personaCache.keys().next().value);
- return promise;
-}
-function pumpPersona(){while(personaActive<2&&personaQueue.length){personaActive++;Promise.resolve().then(personaQueue.shift()).finally(()=>{personaActive--;pumpPersona();});}}
-function showPersona(row,item){
- if(row.dataset.stqqPersonaRequested==='1')return;
- row.dataset.stqqPersonaRequested='1';
- const label=row.querySelector('.stqq-label');if(!label)return;
- getPersona(item).then(name=>{if(!row.isConnected)return;if(name)label.textContent=name;else{label.textContent='User（未识别）';delete row.dataset.stqqPersonaRequested;}});
-}
 function groupList(list){
  if(!settings.home){restore(list);return;}
  const all=[...list.querySelectorAll(':scope > .recentChat')];
@@ -138,9 +102,9 @@ function groupList(list){
   if(items.length===1){const row=visualRow(latest,nameOf(latest));row.addEventListener('click',()=>latest.click());wrapper.append(row);continue;}
   const group=el('div','stqq-group'),head=visualRow(latest,nameOf(latest),false,items.reduce((sum,item)=>sum+(Number(countOf(item).replace(/[,，\s]/g,''))||0),0));
   const arrow=el('i','fa-solid fa-chevron-down stqq-arrow');head.append(arrow);
-  const children=el('div','stqq-children'),personaRows=[];
-  for(const [i,item] of items.entries()){const row=visualRow(item,'User…');personaRows.push([row,item]);row.title=item.dataset.file||'';row.addEventListener('click',()=>item.click());children.append(row);}
-  function sync(){const open=expanded.get(key)===true;children.hidden=!open;head.setAttribute('aria-expanded',String(open));arrow.classList.toggle('stqq-rotated',open);if(open)queueMicrotask(()=>{if(children.isConnected&&!children.hidden)personaRows.forEach(([row,item])=>showPersona(row,item));});}
+  const children=el('div','stqq-children');
+  for(const item of items){const row=visualRow(item,nameOf(item));row.title=item.dataset.file||'';row.addEventListener('click',()=>item.click());children.append(row);}
+  function sync(){const open=expanded.get(key)===true;children.hidden=!open;head.setAttribute('aria-expanded',String(open));arrow.classList.toggle('stqq-rotated',open);}
   head.addEventListener('click',()=>{expanded.set(key,!expanded.get(key));sync();});sync();group.append(head,children);wrapper.append(group);
  }
  if(ordered.length>DEFAULT_VISIBLE_GROUPS){
