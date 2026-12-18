@@ -100,6 +100,33 @@ function fileSizeLabel(items){
  return '约 '+Number(n.toFixed(2))+' '+['B','KB','MB','GB','TB'][i];
 }
 function setText(node,text){if(node.textContent!==text)node.textContent=text;}
+// Keep the counter out of themed name containers. Anchor to the rendered name only when there is header space.
+function alignWordBadge(row,header,block,badge){
+ const name=header?.querySelector('.name_text');
+ if(!name){badge.classList.remove('stqq-word-floating');badge.style.removeProperty('--stqq-word-left');badge.style.removeProperty('--stqq-word-top');return;}
+ let rect=name.getBoundingClientRect();
+ try{const range=document.createRange();range.selectNodeContents(name);const textRect=range.getBoundingClientRect();if(textRect.width>0&&textRect.height>0)rect=textRect;}catch{}
+ const blockRect=block.getBoundingClientRect(),headerRect=header.getBoundingClientRect();
+ const valid=rect.width>0&&rect.height>0&&blockRect.width>0;
+ let special=false;
+ for(let n=name;n&&n!==block;n=n.parentElement){const pos=getComputedStyle(n).position;if(pos==='absolute'||pos==='fixed'){special=true;break;}}
+ const avatarRect=row.querySelector('.mesAvatarWrapper .avatar')?.getBoundingClientRect();
+ const height=Math.max(12,parseFloat(getComputedStyle(badge).fontSize)*1.2||12);
+ const availableBottom=special?Math.max(headerRect.bottom,avatarRect?.bottom||0):headerRect.bottom;
+ const floating=valid&&rect.bottom+2+height<=availableBottom;
+ badge.classList.toggle('stqq-word-floating',floating);
+ if(floating&&badge.offsetParent){
+  const parent=badge.offsetParent, pr=parent.getBoundingClientRect();
+  const left=rect.left-pr.left-parent.clientLeft+parent.scrollLeft;
+  const top=rect.bottom+2-pr.top-parent.clientTop+parent.scrollTop;
+  badge.style.setProperty('--stqq-word-left',Math.round(left)+'px');
+  badge.style.setProperty('--stqq-word-top',Math.round(top)+'px');
+ }else{
+  badge.classList.remove('stqq-word-floating');
+  badge.style.setProperty('--stqq-word-left',Math.max(0,Math.round(valid?rect.left-blockRect.left:0))+'px');
+  badge.style.removeProperty('--stqq-word-top');
+ }
+}
 function scanWords(){
  const ctx=context(),chat=ctx?.chat,root=document.getElementById('chat');
  if(!settings.words||!root||!Array.isArray(chat)||ctx?.getCurrentChatId?.()==null||root.querySelector('.welcomePanel')){
@@ -107,11 +134,13 @@ function scanWords(){
  }
  document.getElementById('stqq-chat-words')?.remove();
  for(const row of root.querySelectorAll('.mes[mesid]')){
-  const msg=chat[Number(row.getAttribute('mesid'))], target=row.querySelector('.ch_name')||row.querySelector('.mes_block');
+  const msg=chat[Number(row.getAttribute('mesid'))], block=row.querySelector('.mes_block'),header=block?.querySelector('.ch_name');
   let badge=row.querySelector('.stqq-message-words');
-  if(!target||!msg||msg.is_user||msg.is_system){badge?.remove();continue;}
-  if(!badge){badge=el('span','stqq-message-words');target.append(badge);}
+  if(!block||!msg||msg.is_user||msg.is_system){badge?.remove();continue;}
+  if(!badge)badge=el('span','stqq-message-words');
+  if(badge.parentElement!==block){if(header?.parentElement===block)header.after(badge);else block.prepend(badge);}
   setText(badge,'正文 '+formatCount(messageCount(msg)));
+  alignWordBadge(row,header,block,badge);
  }
 }
 
@@ -169,7 +198,7 @@ function groupList(list){
 }
 function scan(){frame=0;settingsPanel();scanWords();document.querySelectorAll('#chat .welcomePanel .welcomeHeaderVersionDisplay').forEach(node=>{const match=node.textContent.match(/SillyTavern\s+v?\d+(?:\.\d+)+(?:-[\w.]+)?/i);if(match&&node.dataset.stqqVersion!==match[0])node.dataset.stqqVersion=match[0];});document.querySelectorAll('#chat .welcomePanel .recentChatList').forEach(groupList);}
 function schedule(){if(!frame)frame=requestAnimationFrame(scan);}
-function start(){if(observer)return;settings={...defaults,...context()?.extensionSettings?.[KEY]};apply();observer=new MutationObserver(schedule);observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class'],characterData:true});schedule();}
-export function onDisable(){observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-message-words,#stqq-chat-words').forEach(n=>n.remove());}
+function start(){if(observer)return;settings={...defaults,...context()?.extensionSettings?.[KEY]};apply();observer=new MutationObserver(schedule);observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class'],characterData:true});window.addEventListener('resize',schedule);document.fonts?.ready?.then(()=>{if(observer)schedule();});schedule();}
+export function onDisable(){window.removeEventListener('resize',schedule);observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-message-words,#stqq-chat-words').forEach(n=>n.remove());}
 export function onEnable(){start();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
