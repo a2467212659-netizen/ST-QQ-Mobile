@@ -1,10 +1,16 @@
-// Independent font library for ST-QQ-Mobile. No third-party implementation copied.
+// Independent font library for ST-QQ-Mobile, inspired by Acsus-Paws-Puffs (白沉 & 溯 / AcSus). No third-party implementation copied.
 const KEY='stqqFontLibrary';
 const DB='stqq-font-files-v1';
 const MAX=25*1024*1024;
 let enabled=true, generation=0, appliedFace=null, appliedLink=null, appliedStyle=null, dialog=null;
 const ctx=()=>window.SillyTavern?.getContext?.();
-function state(){const c=ctx();if(!c?.extensionSettings)throw Error('酒馆设置尚未就绪');return c.extensionSettings[KEY]??={enabled:false,selected:'',scope:'chat',fonts:[]};}
+function state(){const c=ctx();if(!c?.extensionSettings)throw Error('酒馆设置尚未就绪');if(!c.extensionSettings[KEY]){
+ const old=c.extensionSettings.stqqFontsV1;
+ c.extensionSettings[KEY]={enabled:!!old?.enabled,selected:old?.active||'',scope:old?.scope==='global'?'global':'chat',fonts:[]};
+ if(Array.isArray(old?.fonts))for(const x of old.fonts){try{const f=record({type:'url',name:x.name,url:x.url,tag:x.tags});f.id=String(x.id||f.id);c.extensionSettings[KEY].fonts.push(f);}catch{}}
+ c.saveSettingsDebounced?.();
+ }
+ return c.extensionSettings[KEY];}
 function save(){ctx()?.saveSettingsDebounced?.();}
 function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;}
 function btn(text,fn){const b=node('button','menu_button stqq-font-btn',text);b.type='button';b.onclick=async e=>{e.preventDefault();e.stopPropagation();try{await fn();}catch(err){notify(err.message||String(err),true);}};return b;}
@@ -53,11 +59,31 @@ function record(data){const type=data.type;if(!['file','url','css'].includes(typ
 function fromInput(raw,name,tag){
  raw=raw.trim();
  // Extract only a single font URL or stylesheet link; never execute pasted CSS rules.
- const imp=/^@import\s+(?:url\(\s*["']?([^"')\s]+)["']?\s*\)|["']([^"']+)["'])\s*;?\s*$/i.exec(raw);
+ const imp=/@import\s+(?:url\(\s*["']?([^"')\s]+)["']?\s*\)|["']([^"']+)["'])\s*;?/i.exec(raw);
  const ff=/@font-face\s*\{[^{}]*\}/i.exec(raw);
- if(imp)return record({type:'css',url:imp[1]||imp[2],name,tag,family:name});
+ if(imp){const fm=/font-family\s*:\s*(?:"([^"]+)"|'([^']+)'|([^;,}]+))/i.exec(raw);const fam=fm?.[1]||fm?.[2]||fm?.[3]||name;return record({type:'css',url:imp[1]||imp[2],name:name||fam,tag,family:fam});}
  if(ff){const block=ff[0];const fam=/font-family\s*:\s*(?:"([^"]+)"|'([^']+)'|([^;]+))/i.exec(block);const u=/url\(\s*["']?([^"')]+)["']?\s*\)/i.exec(block);if(!u)throw Error('未找到字体文件链接');return record({type:'url',url:u[1],name:name||fam?.[1]||fam?.[2]||fam?.[3],tag});}
  const url=https(raw);return record({type:/\.(woff2?|ttf|otf)(?:[?#]|$)/i.test(url)?'url':'css',url,name,tag,family:name});
+}
+function pawsRecord(raw){
+ const x=Array.isArray(raw)?raw[1]:raw;
+ if(!x||typeof x!=='object')throw Error('无效字体条目');
+ const name=x.displayName||x.name||x.fontFamily,tag=Array.isArray(x.tags)?x.tags.join(' / '):'';
+ if(x.type==='fontface'||(!x.url&&x.css)){
+  const f=fromInput(String(x.css||''),name,tag);return f;
+ }
+ if(x.url)return record({type:'css',url:x.url,name,tag,family:x.fontFamily||x.name});
+ throw Error('缺少字体来源');
+}
+function readPawsList(data){
+ const rows=Array.isArray(data)?data:data?.fonts;
+ if(!Array.isArray(rows)||rows.length>500)throw Error('不支持的字体库格式或超过500项');
+ return rows;
+}
+function mergePaws(data){
+ const s=state(),rows=readPawsList(data);let added=0,skipped=0;
+ for(const x of rows){try{const f=pawsRecord(x);if(s.fonts.some(old=>old.name===f.name&&old.url===f.url)){skipped++;continue;}s.fonts.push(f);added++;}catch{skipped++;}}
+ save();return {added,skipped};
 }
 async function readLocal(file){if(!/\.(woff2?|ttf|otf)$/i.test(file.name)||file.size>MAX||!file.size)throw Error('请选择 25MB 以内的 TTF、OTF、WOFF 或 WOFF2 文件');const buffer=await file.arrayBuffer();const face=new FontFace('STQQValidation',buffer);await face.load();return buffer;}
 function field(label,input){const l=node('label','stqq-font-field');l.append(node('span','',label),input);return l;}
@@ -86,8 +112,11 @@ export function openFontManager(){
  const transfer=node('div','stqq-font-actions'),imp=node('input');imp.type='file';imp.accept='.json,application/json';imp.hidden=true;imp.style.display='none';
  const selected=new Set();
  const exportButton=btn('导出备份',async()=>{const fonts=[];let bytes=0;for(const f of s.fonts){const x={...f};if(f.type==='file'){const b=await getFile(f.id);if(!b)throw Error('缺少本地文件：'+f.name);bytes+=b.byteLength;if(bytes>80*1024*1024)throw Error('备份超过80MB，请减少本地字体后导出');x.data=encode(b);}fonts.push(x);}download('stqq-fonts.json',{format:'stqq-fonts-v1',fonts});});
- imp.onchange=async()=>{const f=imp.files?.[0];imp.value='';if(!f)return;try{if(f.size>120*1024*1024)throw Error('备份文件过大');const data=JSON.parse(await f.text());if(data.format!=='stqq-fonts-v1'||!Array.isArray(data.fonts)||data.fonts.length>500)throw Error('请选择本插件导出的 JSON 字体备份');if(!confirm('追加导入 '+data.fonts.length+' 个字体？在线字体不会自动应用。'))return;let n=0;for(const x of data.fonts){try{const rec=record(x);if(rec.type==='file'){const b=decode(x.data);await new FontFace('STQQValidation',b).load();await putFile(rec.id,b);}s.fonts.push(rec);n++;}catch(e){notify('跳过 '+String(x?.name||'字体')+'：'+e.message,true);}}save();render();notify('已导入 '+n+' 个字体');}catch(e){notify(e.message,true);}};
- transfer.append(btn('导入备份',()=>imp.click()),exportButton,btn('删除选中',async()=>{const ids=[...selected];if(!ids.length||!confirm('删除选中的 '+ids.length+' 个字体？'))return;for(const k of ids){const f=s.fonts.find(x=>x.id===k);if(!f)continue;if(f.type==='file')await delFile(k);s.fonts=s.fonts.filter(x=>x.id!==k);if(s.selected===k){s.selected='';clearApplied();}selected.delete(k);}save();render();}),imp);
+ imp.onchange=async()=>{const f=imp.files?.[0];imp.value='';if(!f)return;try{if(f.size>120*1024*1024)throw Error('备份文件过大');const data=JSON.parse(await f.text());if(data.format!=='stqq-fonts-v1'){
+ const rows=readPawsList(data);if(!confirm('合并 '+rows.length+' 个原插件字体配置？在线样式不会自动应用。'))return;
+ const result=mergePaws(data);render();notify('已导入 '+result.added+' 个，跳过 '+result.skipped+' 个');return;
+ }if(!Array.isArray(data.fonts)||data.fonts.length>500)throw Error('字体备份格式错误或超过500项');if(!confirm('追加导入 '+data.fonts.length+' 个字体？在线字体不会自动应用。'))return;let n=0;for(const x of data.fonts){try{const rec=record(x);if(rec.type==='file'){const b=decode(x.data);await new FontFace('STQQValidation',b).load();await putFile(rec.id,b);}s.fonts.push(rec);n++;}catch(e){notify('跳过 '+String(x?.name||'字体')+'：'+e.message,true);}}save();render();notify('已导入 '+n+' 个字体');}catch(e){notify(e.message,true);}};
+ transfer.append(btn('导入备份',()=>imp.click()),btn('读取 Paws 字体库',()=>{const p=ctx()?.extensionSettings?.['Acsus-Paws-Puffs']?.fontManager;if(!p)throw Error('未找到原插件字体设置');const data=Array.isArray(p.fonts)?p:p.fonts;if(!confirm('合并原插件字体库？不会自动应用在线字体。'))return;const result=mergePaws(data);render();notify('已导入 '+result.added+' 个，跳过 '+result.skipped+' 个');}),exportButton,btn('删除选中',async()=>{const ids=[...selected];if(!ids.length||!confirm('删除选中的 '+ids.length+' 个字体？'))return;for(const k of ids){const f=s.fonts.find(x=>x.id===k);if(!f)continue;if(f.type==='file')await delFile(k);s.fonts=s.fonts.filter(x=>x.id!==k);if(s.selected===k){s.selected='';clearApplied();}selected.delete(k);}save();render();}),imp);
  let page=0;
  const pager=node('div','stqq-font-actions');
  function render(){
@@ -103,5 +132,5 @@ export function openFontManager(){
  }
  search.oninput=()=>{page=0;render();};filter.onchange=()=>{page=0;render();};sample.onchange=render;
  lib.append(node('strong','','字体仓库'),search,filter,field('预览文字',sample),count,transfer,list,pager);
- body.append(settings,add,lib);d.append(head,body);document.body.append(d);d.addEventListener('close',()=>{d.remove();dialog=null;},{once:true});render();d.showModal();
+ body.append(settings,add,lib,node('small','','字体管理参考 Acsus-Paws-Puffs · 白沉 & 溯。仅使用信任的在线 CSS；本地字体仅存当前浏览器。'));d.append(head,body);document.body.append(d);d.addEventListener('close',()=>{d.remove();dialog=null;},{once:true});render();d.showModal();
 }
