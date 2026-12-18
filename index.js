@@ -35,6 +35,35 @@ function countOf(item){return item.querySelector('.counterBlock small')?.textCon
 function nameOf(item){return item.querySelector('.characterName')?.textContent.trim()||item.querySelector('.avatar img')?.alt||item.querySelector('.chatName')?.textContent.trim()||'聊天';}
 function labelOf(item){const file=item.dataset.file||'';const name=nameOf(item);return file.replace(/\s*[-–—]?\s*\d{4}-\d{2}-\d{2}@\d+h\d+m\d+s\d+ms\s*$/,'').trim()||name;}
 function restore(list){const old=panels.get(list);if(!old)return;old.wrapper.remove();list.classList.remove('stqq-grouped');panels.delete(list);}
+function renderAvatar(item){
+ const source=item.querySelector('.avatar');
+ const box=el('div','stqq-avatar');box.setAttribute('aria-hidden','true');
+ const originals=source?.querySelectorAll('img');
+ const sources=[];
+ function add(url){if(!url||typeof url!=='string')return;try{const parsed=new URL(url,document.baseURI);if(parsed.origin===location.origin||parsed.protocol==='data:'||parsed.protocol==='blob:'){if(!sources.includes(parsed.href))sources.push(parsed.href);}}catch{}}
+ const avatar=item.dataset.avatar;
+ if(avatar&&!item.dataset.group)add('/thumbnail?type=avatar&file='+encodeURIComponent(avatar));
+ if(originals?.length===1||!item.dataset.group){
+  const img=originals?.[0];
+  if(img){for(const key of ['data-src','data-original','data-lazy-src','src'])add(img.getAttribute(key));add(img.currentSrc);}
+ }
+ if(avatar&&!item.dataset.group)add('/characters/'+encodeURIComponent(avatar));
+ function makeImage(urls){
+  const img=document.createElement('img');img.alt='';img.loading='eager';img.decoding='async';img.fetchPriority='auto';img.setAttribute('draggable','false');img.className='stqq-avatar-img';
+  let i=0;img.addEventListener('load',()=>img.classList.add('stqq-loaded'));
+  img.addEventListener('error',()=>{if(++i<urls.length)img.src=urls[i];else img.remove();});
+  if(urls.length)img.src=urls[0];return img;
+ }
+ box.append(el('i','fa-solid fa-user stqq-avatar-fallback'));
+ if(item.dataset.group&&originals?.length>1){
+  box.classList.add('stqq-avatar-group');
+  for(const original of [...originals].slice(0,4)){
+   const urls=[original.getAttribute('data-src'),original.getAttribute('data-original'),original.getAttribute('data-lazy-src'),original.getAttribute('src'),original.currentSrc].filter(Boolean).filter((url)=>{try{return new URL(url,document.baseURI).origin===location.origin||/^(data:|blob:)/.test(url);}catch{return false;}});
+   if(urls.length)box.append(makeImage([...new Set(urls)]));
+  }
+ }else if(sources.length)box.append(makeImage(sources));
+ return box;
+}
 function groupList(list){
  if(!settings.home){restore(list);return;}
  const all=[...list.querySelectorAll(':scope > .recentChat')];
@@ -52,7 +81,7 @@ function groupList(list){
  function visualRow(item,label,allowDelete=true){
   const row=el('div','stqq-card');row.tabIndex=0;row.setAttribute('role','button');
   row.addEventListener('keydown',e=>{if(e.target===row&&(e.key==='Enter'||e.key===' ')){e.preventDefault();row.click();}});
-  const avatar=item.querySelector('.avatar');if(avatar){const copy=avatar.cloneNode(true);copy.removeAttribute('id');copy.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));row.append(copy);}
+  row.append(renderAvatar(item));
   const text=el('span','stqq-label',label);
   const meta=el('span','stqq-meta');meta.append(el('span','stqq-date',item.querySelector('.chatDate')?.textContent.trim()||''));
   const lower=el('span','stqq-count-actions');
