@@ -232,3 +232,16 @@ html.stqq-home #chat .welcomePanel .stqq-label {overflow-wrap:anywhere;}
 #stqq-settings .stqq-open-theme > i {flex:0 0 auto!important;}
 #stqq-settings .stqq-open-theme > .stqq-open-theme-label {display:block!important;width:auto!important;min-width:0!important;white-space:normal!important;word-break:normal!important;overflow-wrap:normal!important;writing-mode:horizontal-tb!important;line-height:inherit!important;}
 #stqq-settings .stqq-theme-credit {display:block!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;font-size:.75em!important;line-height:1.4!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;margin:5px 0 0!important;}
+
+/* Independent font library */
+html.stqq-font-chat #chat .mes_text,html.stqq-font-chat #chat .mes_text :is(p,span,div,blockquote,li),html.stqq-font-global body,html.stqq-font-global :is(input,textarea,select,button):not([class*="fa-"]),html.stqq-font-global #chat .mes_text {font-family:"STQQ_Custom_Font",var(--mainFontFamily,sans-serif)!important;}
+html:is(.stqq-font-chat,.stqq-font-global) #stqq-font-dialog .stqq-font-preview{font-family:"STQQ_Custom_Font",sans-serif!important;}
+#stqq-font-dialog{position:fixed!important;inset:0!important;margin:auto!important;width:min(520px,calc(100vw - 24px))!important;max-height:84dvh!important;padding:12px!important;box-sizing:border-box;border:1px solid var(--SmartThemeBorderColor);border-radius:12px;background:var(--SmartThemeBlurTintColor,#222);color:var(--SmartThemeBodyColor,#eee);overflow:auto;}
+#stqq-font-dialog::backdrop{background:#0007;}
+#stqq-font-dialog .stqq-font-head,#stqq-font-dialog .stqq-font-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+#stqq-font-dialog .stqq-font-head>b,#stqq-font-dialog .stqq-font-row>span{flex:1;min-width:90px;overflow-wrap:anywhere;}
+#stqq-font-dialog .stqq-font-body,#stqq-font-dialog .stqq-font-list{display:grid;gap:8px;margin-top:10px;}
+#stqq-font-dialog .text_pole{width:100%!important;min-width:0!important;box-sizing:border-box;}
+#stqq-font-dialog .menu_button{width:auto!important;min-width:0!important;height:auto!important;padding:6px 9px!important;white-space:normal!important;writing-mode:horizontal-tb!important;}
+#stqq-font-dialog .stqq-font-row{border:1px solid var(--SmartThemeBorderColor);border-radius:8px;padding:8px;}
+#stqq-font-dialog .stqq-font-preview{padding:10px;border:1px solid var(--SmartThemeBorderColor);border-radius:8px;}
