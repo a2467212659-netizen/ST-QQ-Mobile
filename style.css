@@ -215,3 +215,20 @@ html.stqq-home #chat .welcomePanel .stqq-label {overflow-wrap:anywhere;}
 #theme-manager-panel .tm-button-row:has(#stqq-native-bg) {flex-wrap:wrap;}
 #theme-manager-panel .tm-button-row:has(#stqq-native-bg) > button {flex-basis:calc(50% - 8px);}
 #Backgrounds #stqq-bg-back {flex:0 0 auto;}
+
+/* v1.14.1: prevent theme button sizing rules from collapsing the settings panel. */
+#stqq-settings > .inline-drawer-content {box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;padding:8px 10px 10px!important;}
+#stqq-settings > .inline-drawer-content > label.checkbox_label {display:flex!important;align-items:center!important;gap:10px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;margin:4px 0!important;line-height:1.5!important;}
+#stqq-settings > .inline-drawer-content > label.checkbox_label > input {flex:0 0 auto!important;}
+#stqq-settings .stqq-settings-actions {display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;margin:8px 0 4px!important;}
+#stqq-settings .stqq-settings-actions > button.stqq-open-theme.menu_button {
+ display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;
+ flex:1 1 auto!important;width:100%!important;min-width:0!important;max-width:100%!important;
+ height:auto!important;min-height:36px!important;max-height:none!important;box-sizing:border-box!important;
+ padding:7px 10px!important;margin:0!important;white-space:normal!important;word-break:normal!important;
+ overflow-wrap:normal!important;writing-mode:horizontal-tb!important;text-orientation:mixed!important;
+ line-height:1.35!important;text-align:center!important;font-family:inherit!important;font-size:.95em!important;
+}
+#stqq-settings .stqq-open-theme > i {flex:0 0 auto!important;}
+#stqq-settings .stqq-open-theme > .stqq-open-theme-label {display:block!important;width:auto!important;min-width:0!important;white-space:normal!important;word-break:normal!important;overflow-wrap:normal!important;writing-mode:horizontal-tb!important;line-height:inherit!important;}
+#stqq-settings .stqq-theme-credit {display:block!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;font-size:.75em!important;line-height:1.4!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;margin:5px 0 0!important;}
