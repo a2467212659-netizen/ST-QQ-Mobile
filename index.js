@@ -1,3 +1,5 @@
+import './theme-manager.js';
+
 const KEY='stqqMobileUI';
 let observer, frame=0;
 const defaults={ext:true,home:true};
@@ -21,7 +23,7 @@ function settingsPanel(){
    input.addEventListener('change',()=>{settings[key]=input.checked;apply();const ctx=context();if(ctx?.extensionSettings){ctx.extensionSettings[KEY]={...settings};ctx.saveSettingsDebounced?.();}schedule();});
  }
  const theme=el('button','menu_button','打开美化管理助手');theme.type='button';theme.addEventListener('click',openThemeManager);body.append(theme);
- const credit=el('small','stqq-theme-credit','联动原版美化管理助手 · inkfoxxxx');body.append(credit);
+ const credit=el('small','stqq-theme-credit','内置美化管理助手 · 原作者 inkfoxxxx');body.append(credit);
  panel.append(toggle,body);host.append(panel);
 }
 function timeOf(item){
@@ -85,13 +87,13 @@ function fileSizeLabel(items){
 }
 function openThemeManager(){
  const panel=document.getElementById('theme-manager-panel');
- if(!panel){window.toastr?.warning('请先安装并启用原作者 inkfoxxxx 的美化管理助手，再刷新酒馆。');return;}
+ if(!panel){window.toastr?.warning('内置美化管理助手尚未初始化，请刷新酒馆后重试。');return;}
  const drawer=document.getElementById('user-settings-block');
  if(drawer?.classList.contains('closedDrawer'))document.querySelector('#user-settings-button .drawer-toggle')?.click();
  window.setTimeout(()=>{
   if(!observer||!panel.isConnected)return;
   const body=panel.querySelector('#theme-manager-content');
-  if(body&&getComputedStyle(body).display==='none')panel.querySelector('#theme-manager-header')?.click();
+  if(body&&(getComputedStyle(body).display==='none'||body.style.maxHeight==='0px'))panel.querySelector('#theme-manager-header')?.click();
   panel.scrollIntoView({block:'start',behavior:'smooth'});
  },220);
 }
