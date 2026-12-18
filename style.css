@@ -197,3 +197,12 @@ html.stqq-home #chat .welcomePanel .welcomeHeaderVersionDisplay[data-stqq-versio
 
 /* v1.11.1: homepage file sizes from native chat metadata. */
 html.stqq-home #chat .welcomePanel .stqq-file-size {white-space:nowrap;opacity:.85;font-size:inherit;line-height:1.2;}
+
+/* v1.11.2: compact metadata line */
+html.stqq-home #chat .welcomePanel .stqq-card {gap:8px;min-height:70px;padding:9px 10px;}
+html.stqq-home #chat .welcomePanel .stqq-meta {gap:3px;flex:0 1 auto;min-width:0;}
+html.stqq-home #chat .welcomePanel .stqq-count-actions {gap:5px;flex-wrap:nowrap;min-height:26px;}
+html.stqq-home #chat .welcomePanel .stqq-file-size {font-size:.88em;white-space:nowrap;opacity:.75;border-inline-start:1px solid var(--SmartThemeBorderColor,currentColor);padding-inline-start:5px;}
+html.stqq-home #chat .welcomePanel .stqq-delete {width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;flex-basis:26px;}
+html.stqq-home #chat .welcomePanel .stqq-label {overflow-wrap:anywhere;}
+@media(max-width:420px){html.stqq-home #chat .welcomePanel .stqq-card {gap:7px;padding:8px;}html.stqq-home #chat .welcomePanel .stqq-meta {font-size:.68em;}html.stqq-home #chat .welcomePanel .stqq-count-actions {gap:4px;}html.stqq-home #chat .welcomePanel .stqq-file-size {padding-inline-start:4px;}}
