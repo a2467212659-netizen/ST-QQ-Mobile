@@ -184,3 +184,10 @@ html.stqq-home #chat .welcomePanel .welcomeHeaderVersionDisplay::after {
   font-size:1em;font-weight:400;letter-spacing:.06em;
   line-height:1.5;margin-top:4px;color:inherit;
 }
+
+/* v1.9.1: only product name and numeric version in welcome header. */
+html.stqq-home #chat .welcomePanel .welcomeHeaderVersionDisplay[data-stqq-version] {font-size:0!important;}
+html.stqq-home #chat .welcomePanel .welcomeHeaderVersionDisplay[data-stqq-version]::before {
+  content:attr(data-stqq-version);display:block;font-size:1rem;font-weight:600;line-height:1.4;
+}
+html.stqq-home #chat .welcomePanel .welcomeHeaderVersionDisplay[data-stqq-version]::after {font-size:1rem;}
