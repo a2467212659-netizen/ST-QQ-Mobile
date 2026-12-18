@@ -72,3 +72,49 @@ html.stqq-home #chat .welcomePanel .chatName[data-stqq-label]::before {
   content:attr(data-stqq-label);display:block;font-size:1rem;line-height:1.35;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
+
+/* v1.2: theme-aware cards and right-aligned extension actions. */
+html.stqq-home #chat .welcomePanel .recentChatList {
+  gap:7px!important;
+}
+html.stqq-home #chat .welcomePanel .recentChat:not(.hidden) {
+  padding:12px 10px!important; min-height:68px!important; gap:12px!important;
+  margin:0 0 5px!important;
+  border:1px solid var(--SmartThemeBorderColor,currentColor)!important;
+  border-radius:12px!important;
+  background:var(--SmartThemeBlurTintColor,transparent)!important;
+}
+html.stqq-home #chat .welcomePanel .recentChat > .avatar {
+  width:48px!important;height:48px!important;flex:0 0 48px!important;
+}
+html.stqq-home #chat .welcomePanel .chatName[data-stqq-label]::before {
+  font-size:1.08rem;line-height:1.4;
+}
+html.stqq-ext .extensions_info .extension_block {
+  flex-wrap:nowrap!important;align-items:center!important;gap:4px!important;
+  padding:9px 6px!important;min-height:56px!important;
+}
+html.stqq-ext .extensions_info .extension_block .extension_text_block {
+  flex:1 1 0%!important;min-width:0!important;width:auto!important;
+  line-height:1.3!important;
+}
+html.stqq-ext .extensions_info .extension_block > :not(.extension_text_block) {
+  flex:0 0 auto!important;max-width:none!important;
+}
+html.stqq-ext .extensions_info .extension_block :is(.menu_button,.menu_button_icon) {
+  flex:0 0 auto!important;min-width:24px!important;width:auto!important;
+  padding:3px 4px!important;margin:0!important;
+  font-size:0.9em!important;line-height:1.1!important;
+}
+html.stqq-ext .extensions_info .extension_block > :last-child:not(.extension_text_block) {
+  margin-left:auto!important;justify-content:flex-end!important;
+}
+html.stqq-ext .extensions_info .extension_block :is(.extension_buttons,.extension_actions,.extension_button_block) {
+  display:flex!important;flex-wrap:nowrap!important;align-items:center!important;
+  justify-content:flex-end!important;gap:3px!important;flex:0 0 auto!important;
+}
+@media(max-width:600px) {
+ html.stqq-ext .extensions_info .extension_block {gap:3px!important;}
+ html.stqq-ext .extensions_info .extension_block .extension_text_block {flex-basis:0%!important;}
+ html.stqq-ext .extensions_info .extension_block :is(.menu_button,.menu_button_icon) {min-width:22px!important;padding:3px!important;}
+}
