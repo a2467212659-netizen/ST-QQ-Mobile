@@ -1,0 +1,34 @@
+/* Scoped to native extension manager and welcome panel only. */
+html.stqq-ext .extensions_info .extension_block {display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px!important;min-width:0!important;max-width:100%!important;height:auto!important;overflow:visible!important;box-sizing:border-box!important;}
+html.stqq-ext .extensions_info .extension_text_block {flex:1 1 65%!important;min-width:0!important;max-width:100%!important;overflow:visible!important;}
+html.stqq-ext .extensions_info :is(.extension_text_block,.extension_text_block span,.extension_name,.extension_version,.extension_author) {white-space:normal!important;text-overflow:clip!important;overflow:visible!important;overflow-wrap:anywhere!important;max-width:100%!important;-webkit-line-clamp:unset!important;}
+html.stqq-ext .extensions_info .extension_name {display:inline!important;}
+html.stqq-ext .extensions_info .extension_block > :not(.extension_text_block) {flex-shrink:0!important;}
+html.stqq-ext .extensions_info {min-width:0!important;max-width:100%!important;overflow-wrap:anywhere;}
+html.stqq-ext dialog:has(.extensions_info) {width:min(96vw,900px)!important;max-width:96vw!important;max-height:94dvh!important;box-sizing:border-box!important;}
+html.stqq-ext dialog:has(.extensions_info) .popup-content {min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;}
+html.stqq-home #chat .welcomePanel {width:100%!important;max-width:100%!important;box-sizing:border-box!important;gap:8px!important;}
+html.stqq-home #chat .welcomeHeaderTitle {flex-wrap:wrap!important;gap:6px!important;}
+html.stqq-home #chat .welcomeHeaderVersionDisplay {font-size:.8em!important;white-space:normal!important;overflow-wrap:anywhere!important;flex:1 1 55%!important;}
+html.stqq-home #chat .welcomeHeader {flex-wrap:wrap!important;gap:8px!important;}
+html.stqq-home #chat .welcomeShortcuts {flex-wrap:wrap!important;max-width:100%!important;}
+html.stqq-home #chat .recentChatList {gap:0!important;max-width:100%!important;}
+html.stqq-home #chat .recentChat:not(.hidden) {display:flex!important;align-items:flex-start!important;gap:12px!important;padding:12px 6px!important;border:0!important;border-bottom:1px solid var(--SmartThemeBorderColor,#ccc)!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;min-width:0!important;max-width:100%!important;height:auto!important;position:relative!important;box-sizing:border-box!important;}
+html.stqq-home #chat .recentChat > .avatar {width:52px!important;height:52px!important;flex:0 0 52px!important;border-radius:50%!important;overflow:hidden!important;margin:2px 0!important;}
+html.stqq-home #chat .recentChat > .avatar img {width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important;}
+html.stqq-home #chat .recentChatInfo {flex:1 1 0!important;min-width:0!important;max-width:100%!important;display:flex!important;flex-direction:column!important;gap:5px!important;}
+html.stqq-home #chat .chatNameContainer {display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:4px 8px!important;align-items:start!important;}
+html.stqq-home #chat .chatName {white-space:normal!important;overflow-wrap:anywhere!important;overflow:visible!important;text-overflow:clip!important;min-width:0!important;max-width:100%!important;line-height:1.35!important;}
+html.stqq-home #chat .chatDate {font-size:.72em!important;white-space:nowrap!important;opacity:.65;}
+html.stqq-home #chat .chatActions {grid-column:1/-1;justify-content:flex-end!important;flex-wrap:wrap!important;gap:6px!important;}
+html.stqq-home #chat .recentChat:not(.stqq-open) .chatActions {display:none!important;}
+html.stqq-home #chat .chatMessageContainer {display:flex!important;align-items:flex-start!important;gap:8px!important;min-width:0!important;}
+html.stqq-home #chat .chatMessage {flex:1 1 0!important;min-width:0!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.4!important;font-size:.85em!important;opacity:.72;display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;overflow:hidden!important;}
+html.stqq-home #chat .recentChat.stqq-open .chatMessage {-webkit-line-clamp:unset!important;display:block!important;}
+html.stqq-home #chat .chatStats {flex:0 0 auto!important;display:flex!important;flex-direction:column!important;align-items:flex-end!important;font-size:.72em!important;gap:4px!important;}
+html.stqq-home #chat .chatStats .counterBlock {border-radius:12px;padding:2px 7px;background:var(--SmartThemeBorderColor,#ddd);}
+html.stqq-home #chat .stqq-more {font:inherit!important;font-size:16px!important;min-width:30px;min-height:28px;padding:2px 6px!important;cursor:pointer;}
+html.stqq-home #chat .recentChatPinned {position:absolute!important;left:0!important;top:3px!important;z-index:1;}
+#stqq-settings label {display:flex;align-items:center;gap:8px;white-space:normal;}
+@media(max-width:600px){html.stqq-ext .extensions_info .extension_text_block {flex-basis:calc(100% - 80px)!important;}html.stqq-home #chat .chatNameContainer {grid-template-columns:minmax(0,1fr) auto!important;}html.stqq-home #chat .recentChat > .avatar {width:44px!important;height:44px!important;flex-basis:44px!important;}}
+html:not(.stqq-home) .stqq-more {display:none!important;}
