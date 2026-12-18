@@ -16,9 +16,12 @@ function scan(){frame=0;
   host.append(panel);
  }
  for(const item of document.querySelectorAll('#chat .welcomePanel .recentChat')){
-  const stats=item.querySelector('.chatStats');if(!stats||stats.querySelector('.stqq-more'))continue;
-  const btn=document.createElement('button');btn.type='button';btn.className='menu_button stqq-more';btn.textContent='⋯';btn.title='展开完整消息及聊天操作';btn.setAttribute('aria-label',btn.title);btn.setAttribute('aria-expanded','false');
-  btn.addEventListener('click',e=>{e.stopPropagation();const open=item.classList.toggle('stqq-open');btn.setAttribute('aria-expanded',String(open));});stats.append(btn);
+  const name=item.querySelector('.chatName');if(!name)continue;
+  const raw=name.textContent.trim();
+  const clean=raw.replace(/\s*[-–—]\s*\d{4}-\d{2}-\d{2}@\d+h\d+m\d+s\d+ms\s*$/,'').trim();
+  const parts=clean.split(/\s+[–—-]\s+/);
+  const short=parts.length===2&&parts[0]===parts[1]?parts[0]:clean;
+  if(name.dataset.stqqLabel!==short)name.dataset.stqqLabel=short;
  }
 }
 function schedule(){if(!frame)frame=requestAnimationFrame(scan);}
