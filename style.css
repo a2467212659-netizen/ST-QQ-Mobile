@@ -245,3 +245,16 @@ html:is(.stqq-font-chat,.stqq-font-global) #stqq-font-dialog .stqq-font-preview{
 #stqq-font-dialog .menu_button{width:auto!important;min-width:0!important;height:auto!important;padding:6px 9px!important;white-space:normal!important;writing-mode:horizontal-tb!important;}
 #stqq-font-dialog .stqq-font-row{border:1px solid var(--SmartThemeBorderColor);border-radius:8px;padding:8px;}
 #stqq-font-dialog .stqq-font-preview{padding:10px;border:1px solid var(--SmartThemeBorderColor);border-radius:8px;}
+
+/* Font manager: scoped to its dialog. */
+#stqq-font-dialog .stqq-font-card,#stqq-font-dialog .stqq-font-item{display:grid;gap:8px;min-width:0;padding:9px;border:1px solid var(--SmartThemeBorderColor,currentColor);border-radius:8px;}
+#stqq-font-dialog details.stqq-font-card:not([open]){display:block;}
+#stqq-font-dialog .stqq-font-field{display:grid;gap:4px;min-width:0;}
+#stqq-font-dialog .stqq-font-check,#stqq-font-dialog .stqq-font-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;}
+#stqq-font-dialog .stqq-font-check input,#stqq-font-dialog .stqq-font-row input[type=checkbox]{flex:0 0 auto;width:auto!important;}
+#stqq-font-dialog .stqq-font-head>strong,#stqq-font-dialog .stqq-font-row>strong{flex:1 1 100px;min-width:0;overflow-wrap:anywhere;}
+#stqq-font-dialog .stqq-font-btn{min-height:30px!important;flex:0 1 auto!important;writing-mode:horizontal-tb!important;}
+#stqq-font-dialog .stqq-font-preview{overflow-wrap:anywhere;white-space:pre-wrap;}
+#stqq-font-dialog .stqq-font-item>.stqq-font-row{border:0;padding:0;}
+#stqq-font-dialog input[type=file][hidden]{display:none!important;}
+@media(max-width:420px){#stqq-font-dialog{padding:9px!important;max-height:88dvh!important;}#stqq-font-dialog .stqq-font-actions>.stqq-font-btn{flex:1 1 auto!important;}}
