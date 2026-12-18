@@ -144,3 +144,7 @@ html.stqq-home #chat .welcomePanel .stqq-count-actions {display:flex;align-items
 html.stqq-home #chat .welcomePanel .stqq-delete {display:inline-flex!important;align-items:center;justify-content:center;width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;padding:0!important;margin:0!important;flex:0 0 30px;font-size:14px!important;color:inherit;cursor:pointer;}
 html.stqq-home #chat .welcomePanel .stqq-delete:hover {color:var(--SmartThemeQuoteColor,currentColor);}
 html.stqq-home #chat .welcomePanel .stqq-card:focus-visible,html.stqq-home #chat .welcomePanel .stqq-delete:focus-visible {outline:2px solid currentColor;outline-offset:-2px;}
+
+/* v1.5: grouped view has its own five-card display limit. */
+html.stqq-home #chat .welcomePanel .recentChatList.stqq-grouped > .showMoreChats {display:none!important;}
+html.stqq-home #chat .welcomePanel .stqq-show-more {align-self:center;display:flex;align-items:center;justify-content:center;gap:6px;width:auto;min-height:32px;padding:5px 12px;margin:2px 0;}
