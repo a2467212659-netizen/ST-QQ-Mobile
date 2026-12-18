@@ -30,7 +30,7 @@ function timeOf(item){
  const t=Date.parse(raw);if(Number.isFinite(t))return t;
  const d=Date.parse(date?.textContent||'');return Number.isFinite(d)?d:0;
 }
-function identity(item){return item.dataset.group?'group:'+item.dataset.group:item.dataset.avatar?'char:'+item.dataset.avatar:'file:'+item.dataset.file;}
+function identity(item){if(item.dataset.group)return 'group:'+item.dataset.group;const name=item.querySelector('.characterName')?.textContent.trim();if(name)return 'char-name:'+name.normalize('NFC');return item.dataset.avatar?'char:'+item.dataset.avatar:'file:'+item.dataset.file;}
 function countOf(item){return item.querySelector('.counterBlock small')?.textContent.trim()||'';}
 function nameOf(item){return item.querySelector('.characterName')?.textContent.trim()||item.querySelector('.avatar img')?.alt||item.querySelector('.chatName')?.textContent.trim()||'聊天';}
 function labelOf(item){const file=item.dataset.file||'';const name=nameOf(item);return file.replace(/\s*[-–—]?\s*\d{4}-\d{2}-\d{2}@\d+h\d+m\d+s\d+ms\s*$/,'').trim()||name;}
@@ -70,7 +70,7 @@ function groupList(list){
  const old=panels.get(list);
  const more=list.querySelector(':scope > .showMoreChats');
  const showAll=showAllLists.get(list)===true;
- const signature=JSON.stringify([showAll,all.map(x=>[identity(x),x.dataset.file,x.classList.contains('hidden'),nameOf(x),labelOf(x),countOf(x),x.querySelector('.chatDate')?.textContent,x.querySelector('.chatDate')?.title])]);
+ const signature=JSON.stringify([showAll,all.map(x=>[identity(x),x.dataset.avatar,x.dataset.group,x.dataset.file,x.classList.contains('hidden'),nameOf(x),labelOf(x),countOf(x),x.querySelector('.chatDate')?.textContent,x.querySelector('.chatDate')?.title])]);
  if(old&&old.signature===signature&&old.items.every((x,i)=>x===all[i])&&old.wrapper.isConnected)return;
  restore(list);
  if(!all.length)return;
