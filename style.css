@@ -206,6 +206,12 @@ html.stqq-home #chat .welcomePanel .stqq-label {overflow-wrap:anywhere;}
 @media(max-width:420px){html.stqq-home #chat .welcomePanel .stqq-card {gap:7px;padding:8px;}html.stqq-home #chat .welcomePanel .stqq-meta {font-size:.68em;}html.stqq-home #chat .welcomePanel .stqq-count-actions {gap:4px;}html.stqq-home #chat .welcomePanel .stqq-file-size {padding-inline-start:4px;}}
 
 /* v1.12: link to separately installed original theme manager. */
-html:not(.stqq-home) .stqq-theme-shortcut {display:none!important;}
-html.stqq-home #chat .welcomePanel .stqq-theme-shortcut {flex:0 0 auto;min-width:28px;align-self:center;}
 #stqq-settings .stqq-theme-credit {display:block;opacity:.7;margin:4px 0;}
+
+/* v1.14: hide only the top background trigger, never the actual drawer. */
+#backgrounds-drawer-toggle.stqq-bg-hidden,#logo_block .drawer-toggle.stqq-bg-hidden {display:none!important;}
+#backgrounds-button:has(> .stqq-bg-hidden) {flex:0 0 0!important;width:0!important;min-width:0!important;margin:0!important;padding:0!important;}
+#theme-manager-panel #stqq-native-bg {white-space:normal;min-width:0;}
+#theme-manager-panel .tm-button-row:has(#stqq-native-bg) {flex-wrap:wrap;}
+#theme-manager-panel .tm-button-row:has(#stqq-native-bg) > button {flex-basis:calc(50% - 8px);}
+#Backgrounds #stqq-bg-back {flex:0 0 auto;}
