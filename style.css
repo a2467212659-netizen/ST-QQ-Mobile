@@ -158,3 +158,29 @@ html.stqq-home #chat .welcomePanel .stqq-avatar-group {grid-template-columns:rep
 html.stqq-home #chat .welcomePanel .stqq-avatar-group .stqq-avatar-img {position:relative;inset:auto;border-radius:0!important;min-width:0;min-height:0;}
 html.stqq-home #chat .welcomePanel .stqq-avatar-group .stqq-avatar-fallback {position:absolute;inset:0;display:grid;place-items:center;}
 html.stqq-home #chat .welcomePanel .stqq-children .stqq-avatar {width:36px;height:36px;flex-basis:36px;}
+
+/* v1.9: rounded-square avatars and personalized welcome header. */
+html.stqq-home #chat .welcomePanel .stqq-avatar,
+html.stqq-home #chat .welcomePanel .stqq-avatar-img,
+html.stqq-home #chat .welcomePanel .recentChat > .avatar,
+html.stqq-home #chat .welcomePanel .recentChat > .avatar img {
+  border-radius:10px!important;
+}
+html.stqq-home #chat .welcomePanel .stqq-avatar-group .stqq-avatar-img {
+  border-radius:0!important;
+}
+html.stqq-home #chat .welcomePanel .welcomeHeaderLogo {
+  display:none!important;
+}
+html.stqq-home #chat .welcomePanel .welcomeHeaderTitle {
+  align-items:center!important;gap:8px!important;
+}
+html.stqq-home #chat .welcomePanel .welcomeHeaderVersionDisplay {
+  display:block!important;flex:1 1 55%!important;min-width:0!important;
+  line-height:1.4!important;
+}
+html.stqq-home #chat .welcomePanel .welcomeHeaderVersionDisplay::after {
+  content:"世界无限，此爱不变";display:block;
+  font-size:1em;font-weight:400;letter-spacing:.06em;
+  line-height:1.5;margin-top:4px;color:inherit;
+}
