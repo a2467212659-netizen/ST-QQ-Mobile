@@ -1,6 +1,6 @@
 const KEY='stqqMobileUI';
 let observer, frame=0;
-const defaults={ext:true,home:true,words:true};
+const defaults={ext:true,home:true};
 let settings={...defaults};
 const expanded=new Map();
 const showAllLists=new WeakMap();
@@ -16,10 +16,12 @@ function settingsPanel(){
  const toggle=el('div','inline-drawer-toggle inline-drawer-header');
  toggle.append(el('b','', 'QQ风格主页与完整扩展列表'),el('div','inline-drawer-icon fa-solid fa-circle-chevron-down down'));
  const body=el('div','inline-drawer-content');body.style.display='none';
- for(const [key,label] of [['ext','完整显示扩展名称'],['home','QQ风格最近聊天'],['words','仅 content 标签正文字数统计']]){
+ for(const [key,label] of [['ext','完整显示扩展名称'],['home','QQ风格最近聊天']]){
    const row=el('label','checkbox_label'),input=el('input');input.type='checkbox';input.checked=settings[key];row.append(input,document.createTextNode(label));body.append(row);
    input.addEventListener('change',()=>{settings[key]=input.checked;apply();const ctx=context();if(ctx?.extensionSettings){ctx.extensionSettings[KEY]={...settings};ctx.saveSettingsDebounced?.();}schedule();});
  }
+ const theme=el('button','menu_button','打开美化管理助手');theme.type='button';theme.addEventListener('click',openThemeManager);body.append(theme);
+ const credit=el('small','stqq-theme-credit','联动原版美化管理助手 · inkfoxxxx');body.append(credit);
  panel.append(toggle,body);host.append(panel);
 }
 function timeOf(item){
@@ -65,24 +67,6 @@ function renderAvatar(item){
  return box;
 }
 
-// Count Unicode letters/numbers/marks in complete content blocks only.
-// Cache by message object and exact current text, never alternate swipes.
-const messageCounts=new WeakMap();
-function contentCount(text){
- let count=0;
- for(const match of String(text??'').matchAll(/<content(?:\s[^>]*)?>([\s\S]*?)<\/content\s*>/gi)){
-  const clean=match[1].replace(/<(think|status|summary|水印)(?:\s[^>]*)?>[\s\S]*?<\/\1\s*>/gi,'').replace(/<!--[\s\S]*?-->/g,'').replace(/<[^>]*>/g,'').replace(/&(?:#\d+|#x[\da-f]+|[a-z]+);/gi,entity=>{const t=document.createElement('textarea');t.innerHTML=entity;return t.value;});
-  count+=(clean.match(/[\p{L}\p{N}\p{M}]/gu)||[]).length;
- }
- return count;
-}
-function messageCount(msg){
- if(!msg||typeof msg!=='object'||msg.is_user||msg.is_system||typeof msg.mes!=='string')return 0;
- const text=msg.mes, old=messageCounts.get(msg);
- if(old?.text===text)return old.count;
- const count=contentCount(text);messageCounts.set(msg,{text,count});return count;
-}
-function formatCount(n){return n.toLocaleString('zh-CN')+' 字';}
 function fileSizeOf(item){return item.querySelector('.fileSize')?.textContent.trim()||'';}
 function sizeBytes(text){
  const m=String(text).match(/^\s*([\d.,]+)\s*(B|Bytes?|[KMGT]i?B)\s*$/i);
@@ -99,49 +83,23 @@ function fileSizeLabel(items){
  while(n>=1024&&i<4){n/=1024;i++;}
  return '约 '+Number(n.toFixed(2))+' '+['B','KB','MB','GB','TB'][i];
 }
-function setText(node,text){if(node.textContent!==text)node.textContent=text;}
-// Keep the counter out of themed name containers. Anchor to the rendered name only when there is header space.
-function alignWordBadge(row,header,block,badge){
- const name=header?.querySelector('.name_text');
- if(!name){badge.classList.remove('stqq-word-floating');badge.style.removeProperty('--stqq-word-left');badge.style.removeProperty('--stqq-word-top');return;}
- let rect=name.getBoundingClientRect();
- try{const range=document.createRange();range.selectNodeContents(name);const textRect=range.getBoundingClientRect();if(textRect.width>0&&textRect.height>0)rect=textRect;}catch{}
- const blockRect=block.getBoundingClientRect(),headerRect=header.getBoundingClientRect();
- const valid=rect.width>0&&rect.height>0&&blockRect.width>0;
- let special=false;
- for(let n=name;n&&n!==block;n=n.parentElement){const pos=getComputedStyle(n).position;if(pos==='absolute'||pos==='fixed'){special=true;break;}}
- const avatarRect=row.querySelector('.mesAvatarWrapper .avatar')?.getBoundingClientRect();
- const height=Math.max(12,parseFloat(getComputedStyle(badge).fontSize)*1.2||12);
- const availableBottom=special?Math.max(headerRect.bottom,avatarRect?.bottom||0):headerRect.bottom;
- const floating=valid&&rect.bottom+2+height<=availableBottom;
- badge.classList.toggle('stqq-word-floating',floating);
- if(floating&&badge.offsetParent){
-  const parent=badge.offsetParent, pr=parent.getBoundingClientRect();
-  const left=rect.left-pr.left-parent.clientLeft+parent.scrollLeft;
-  const top=rect.bottom+2-pr.top-parent.clientTop+parent.scrollTop;
-  badge.style.setProperty('--stqq-word-left',Math.round(left)+'px');
-  badge.style.setProperty('--stqq-word-top',Math.round(top)+'px');
- }else{
-  badge.classList.remove('stqq-word-floating');
-  badge.style.setProperty('--stqq-word-left',Math.max(0,Math.round(valid?rect.left-blockRect.left:0))+'px');
-  badge.style.removeProperty('--stqq-word-top');
- }
+function openThemeManager(){
+ const panel=document.getElementById('theme-manager-panel');
+ if(!panel){window.toastr?.warning('请先安装并启用原作者 inkfoxxxx 的美化管理助手，再刷新酒馆。');return;}
+ const drawer=document.getElementById('user-settings-block');
+ if(drawer?.classList.contains('closedDrawer'))document.querySelector('#user-settings-button .drawer-toggle')?.click();
+ window.setTimeout(()=>{
+  if(!observer||!panel.isConnected)return;
+  const body=panel.querySelector('#theme-manager-content');
+  if(body&&getComputedStyle(body).display==='none')panel.querySelector('#theme-manager-header')?.click();
+  panel.scrollIntoView({block:'start',behavior:'smooth'});
+ },220);
 }
-function scanWords(){
- const ctx=context(),chat=ctx?.chat,root=document.getElementById('chat');
- if(!settings.words||!root||!Array.isArray(chat)||ctx?.getCurrentChatId?.()==null||root.querySelector('.welcomePanel')){
-  document.querySelectorAll('.stqq-message-words,#stqq-chat-words').forEach(n=>n.remove());return;
- }
- document.getElementById('stqq-chat-words')?.remove();
- for(const row of root.querySelectorAll('.mes[mesid]')){
-  const msg=chat[Number(row.getAttribute('mesid'))], block=row.querySelector('.mes_block'),header=block?.querySelector('.ch_name');
-  let badge=row.querySelector('.stqq-message-words');
-  if(!block||!msg||msg.is_user||msg.is_system){badge?.remove();continue;}
-  if(!badge)badge=el('span','stqq-message-words');
-  if(badge.parentElement!==block){if(header?.parentElement===block)header.after(badge);else block.prepend(badge);}
-  setText(badge,'正文 '+formatCount(messageCount(msg)));
-  alignWordBadge(row,header,block,badge);
- }
+function themeShortcut(){
+ const header=document.querySelector('#chat .welcomePanel .welcomeShortcuts');
+ if(!header||header.querySelector('.stqq-theme-shortcut'))return;
+ const btn=el('button','menu_button stqq-theme-shortcut');btn.type='button';btn.title='美化管理助手（原作者 inkfoxxxx）';btn.setAttribute('aria-label',btn.title);
+ btn.append(el('i','fa-solid fa-palette'));btn.addEventListener('click',e=>{e.stopPropagation();openThemeManager();});header.append(btn);
 }
 
 function groupList(list){
@@ -196,9 +154,9 @@ function groupList(list){
  }
  list.insertBefore(wrapper,more||null);list.classList.add('stqq-grouped');panels.set(list,{wrapper,signature,items:all});
 }
-function scan(){frame=0;settingsPanel();scanWords();document.querySelectorAll('#chat .welcomePanel .welcomeHeaderVersionDisplay').forEach(node=>{const match=node.textContent.match(/SillyTavern\s+v?\d+(?:\.\d+)+(?:-[\w.]+)?/i);if(match&&node.dataset.stqqVersion!==match[0])node.dataset.stqqVersion=match[0];});document.querySelectorAll('#chat .welcomePanel .recentChatList').forEach(groupList);}
+function scan(){frame=0;settingsPanel();themeShortcut();document.querySelectorAll('#chat .welcomePanel .welcomeHeaderVersionDisplay').forEach(node=>{const match=node.textContent.match(/SillyTavern\s+v?\d+(?:\.\d+)+(?:-[\w.]+)?/i);if(match&&node.dataset.stqqVersion!==match[0])node.dataset.stqqVersion=match[0];});document.querySelectorAll('#chat .welcomePanel .recentChatList').forEach(groupList);}
 function schedule(){if(!frame)frame=requestAnimationFrame(scan);}
-function start(){if(observer)return;settings={...defaults,...context()?.extensionSettings?.[KEY]};apply();observer=new MutationObserver(schedule);observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class'],characterData:true});window.addEventListener('resize',schedule);document.fonts?.ready?.then(()=>{if(observer)schedule();});schedule();}
-export function onDisable(){window.removeEventListener('resize',schedule);observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-message-words,#stqq-chat-words').forEach(n=>n.remove());}
+function start(){if(observer)return;settings={...defaults,...context()?.extensionSettings?.[KEY]};delete settings.words;apply();observer=new MutationObserver(schedule);observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class'],characterData:true});schedule();}
+export function onDisable(){observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-message-words,#stqq-chat-words,.stqq-theme-shortcut').forEach(n=>n.remove());}
 export function onEnable(){start();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
