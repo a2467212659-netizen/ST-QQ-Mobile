@@ -137,6 +137,7 @@ function groupList(list){
   const meta=el('span','stqq-meta');meta.append(el('span','stqq-date',item.querySelector('.chatDate')?.textContent.trim()||''));
   const lower=el('span','stqq-count-actions');
   const count=totalCount===null?countOf(item):String(totalCount);if(count)lower.append(el('span','stqq-count',(totalCount===null?'':'共 ')+count+' 楼'));
+  const size=el('span','stqq-file-size',fileSizeLabel(statItems));lower.append(size);
   const nativeDelete=item.querySelector('.deleteChat');
   if(allowDelete&&nativeDelete){
    const del=el('button','menu_button menu_button_icon stqq-delete');del.type='button';
@@ -145,7 +146,7 @@ function groupList(list){
    del.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(item.isConnected&&nativeDelete.isConnected)nativeDelete.click();});
    lower.append(del);
   }
-  meta.append(lower);meta.append(el('span','stqq-file-size',fileSizeLabel(statItems)));
+  meta.append(lower);
   row.append(text,meta);return row;
  }
  for(const [key,items] of (showAll?ordered:ordered.slice(0,DEFAULT_VISIBLE_GROUPS))){
