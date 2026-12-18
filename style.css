@@ -64,3 +64,11 @@ html.stqq-home #chat .welcomePanel .chatDate {
 html.stqq-home #chat .welcomePanel .recentChat :is(.chatMessageContainer,.chatMessage,.chatStats,.chatActions,.stqq-more,.recentChatPinned) {
   display:none!important;
 }
+
+html.stqq-home #chat .welcomePanel .chatName[data-stqq-label] {
+  font-size:0!important;
+}
+html.stqq-home #chat .welcomePanel .chatName[data-stqq-label]::before {
+  content:attr(data-stqq-label);display:block;font-size:1rem;line-height:1.35;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
