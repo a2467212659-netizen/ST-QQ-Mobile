@@ -193,7 +193,7 @@ html.stqq-home #chat .welcomePanel .welcomeHeaderVersionDisplay[data-stqq-versio
 html.stqq-home #chat .welcomePanel .welcomeHeaderVersionDisplay[data-stqq-version]::after {font-size:1rem;}
 
 /* v1.11: content-only counts */
-html.stqq-home #chat .welcomePanel .stqq-word-stat {font:inherit;color:inherit;background:transparent;border:1px solid var(--SmartThemeBorderColor,currentColor);border-radius:6px;padding:3px 6px;max-width:100%;white-space:normal;cursor:pointer;}
-html.stqq-home #chat .welcomePanel .stqq-word-stat:disabled {opacity:.65;cursor:wait;}
 #chat .stqq-message-words {font-size:.75em;font-weight:400;opacity:.75;margin-inline-start:8px;white-space:nowrap;}
-#stqq-chat-words {font-size:.75em;text-align:right;padding:3px 8px;color:var(--SmartThemeBodyColor,inherit);opacity:.8;flex-shrink:0;}
+
+/* v1.11.1: homepage file sizes from native chat metadata. */
+html.stqq-home #chat .welcomePanel .stqq-file-size {white-space:nowrap;opacity:.85;font-size:inherit;line-height:1.2;}
