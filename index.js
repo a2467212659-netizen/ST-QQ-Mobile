@@ -22,7 +22,8 @@ function settingsPanel(){
    const row=el('label','checkbox_label'),input=el('input');input.type='checkbox';input.checked=settings[key];row.append(input,document.createTextNode(label));body.append(row);
    input.addEventListener('change',()=>{settings[key]=input.checked;apply();const ctx=context();if(ctx?.extensionSettings){ctx.extensionSettings[KEY]={...settings};ctx.saveSettingsDebounced?.();}schedule();});
  }
- const theme=el('button','menu_button','打开美化管理助手');theme.type='button';theme.addEventListener('click',openThemeManager);body.append(theme);
+ const actions=el('div','stqq-settings-actions');
+ const theme=el('button','menu_button stqq-open-theme');theme.type='button';theme.append(el('i','fa-solid fa-palette'),el('span','stqq-open-theme-label','打开美化管理助手'));theme.addEventListener('click',openThemeManager);actions.append(theme);body.append(actions);
  const credit=el('small','stqq-theme-credit','内置美化管理助手 · 原作者 inkfoxxxx');body.append(credit);
  panel.append(toggle,body);host.append(panel);
 }
