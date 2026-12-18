@@ -118,3 +118,23 @@ html.stqq-ext .extensions_info .extension_block :is(.extension_buttons,.extensio
  html.stqq-ext .extensions_info .extension_block .extension_text_block {flex-basis:0%!important;}
  html.stqq-ext .extensions_info .extension_block :is(.menu_button,.menu_button_icon) {min-width:22px!important;padding:3px!important;}
 }
+
+/* v1.3 grouped view, native chat nodes remain available for original handlers. */
+html.stqq-home #chat .welcomePanel .recentChatList.stqq-grouped > .recentChat {display:none!important;}
+html.stqq-home #chat .welcomePanel .stqq-groups {display:flex;flex-direction:column;gap:8px;width:100%;min-width:0;}
+html.stqq-home #chat .welcomePanel .stqq-group {border:1px solid var(--SmartThemeBorderColor,currentColor);border-radius:12px;background:var(--SmartThemeBlurTintColor,transparent);overflow:hidden;min-width:0;}
+html.stqq-home #chat .welcomePanel .stqq-card {font:inherit;color:inherit;display:flex;align-items:center;text-align:left;gap:10px;width:100%;min-width:0;min-height:70px;padding:10px;box-sizing:border-box;border:1px solid var(--SmartThemeBorderColor,currentColor);border-radius:12px;background:var(--SmartThemeBlurTintColor,transparent);cursor:pointer;}
+html.stqq-home #chat .welcomePanel .stqq-group > .stqq-card {border:0;background:transparent;}
+html.stqq-home #chat .welcomePanel .stqq-card .avatar {width:48px!important;height:48px!important;flex:0 0 48px!important;overflow:hidden;border-radius:50%;margin:0!important;}
+html.stqq-home #chat .welcomePanel .stqq-card .avatar img {width:100%;height:100%;object-fit:cover;border-radius:50%;}
+html.stqq-home #chat .welcomePanel .stqq-label {flex:1 1 0;min-width:0;overflow-wrap:anywhere;line-height:1.35;font-weight:600;}
+html.stqq-home #chat .welcomePanel .stqq-meta {display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:.75em;flex:0 0 auto;opacity:.8;}
+html.stqq-home #chat .welcomePanel .stqq-date {white-space:nowrap;}
+html.stqq-home #chat .welcomePanel .stqq-count {white-space:nowrap;}
+html.stqq-home #chat .welcomePanel .stqq-arrow {font-size:.8em;transition:transform .15s;}
+html.stqq-home #chat .welcomePanel .stqq-arrow.stqq-rotated {transform:rotate(180deg);}
+html.stqq-home #chat .welcomePanel .stqq-children {display:flex;flex-direction:column;gap:6px;padding:0 9px 9px 18px;}
+html.stqq-home #chat .welcomePanel .stqq-children[hidden] {display:none!important;}
+html.stqq-home #chat .welcomePanel .stqq-children .stqq-card {min-height:58px;padding:8px;background:transparent;}
+html.stqq-home #chat .welcomePanel .stqq-children .avatar {width:36px!important;height:36px!important;flex-basis:36px!important;}
+#stqq-settings .inline-drawer-content label {display:flex;align-items:center;gap:8px;}
