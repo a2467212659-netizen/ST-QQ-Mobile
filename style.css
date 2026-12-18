@@ -1,3 +1,4 @@
+@import url('./theme-manager.css');
 /* Scoped to native extension manager and welcome panel only. */
 html.stqq-ext .extensions_info .extension_block {display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px!important;min-width:0!important;max-width:100%!important;height:auto!important;overflow:visible!important;box-sizing:border-box!important;}
 html.stqq-ext .extensions_info .extension_text_block {flex:1 1 65%!important;min-width:0!important;max-width:100%!important;overflow:visible!important;}
