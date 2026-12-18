@@ -78,14 +78,14 @@ function groupList(list){
  for(const item of all){const key=identity(item);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(item);}
  const ordered=[...groups.entries()].map(([key,items])=>[key,items.sort((a,b)=>timeOf(b)-timeOf(a))]).sort((a,b)=>timeOf(b[1][0])-timeOf(a[1][0]));
  const wrapper=el('div','stqq-groups');
- function visualRow(item,label,allowDelete=true){
+ function visualRow(item,label,allowDelete=true,totalCount=null){
   const row=el('div','stqq-card');row.tabIndex=0;row.setAttribute('role','button');
   row.addEventListener('keydown',e=>{if(e.target===row&&(e.key==='Enter'||e.key===' ')){e.preventDefault();row.click();}});
   row.append(renderAvatar(item));
   const text=el('span','stqq-label',label);
   const meta=el('span','stqq-meta');meta.append(el('span','stqq-date',item.querySelector('.chatDate')?.textContent.trim()||''));
   const lower=el('span','stqq-count-actions');
-  const count=countOf(item);if(count)lower.append(el('span','stqq-count',count+' 楼'));
+  const count=totalCount===null?countOf(item):String(totalCount);if(count)lower.append(el('span','stqq-count',(totalCount===null?'':'共 ')+count+' 楼'));
   const nativeDelete=item.querySelector('.deleteChat');
   if(allowDelete&&nativeDelete){
    const del=el('button','menu_button menu_button_icon stqq-delete');del.type='button';
@@ -100,7 +100,7 @@ function groupList(list){
  for(const [key,items] of (showAll?ordered:ordered.slice(0,DEFAULT_VISIBLE_GROUPS))){
   const latest=items[0];
   if(items.length===1){const row=visualRow(latest,nameOf(latest));row.addEventListener('click',()=>latest.click());wrapper.append(row);continue;}
-  const group=el('div','stqq-group'),head=visualRow(latest,nameOf(latest),false);
+  const group=el('div','stqq-group'),head=visualRow(latest,nameOf(latest),false,items.reduce((sum,item)=>sum+(Number(countOf(item).replace(/[,，\s]/g,''))||0),0));
   const arrow=el('i','fa-solid fa-chevron-down stqq-arrow');head.append(arrow);
   const children=el('div','stqq-children');
   for(const [i,item] of items.entries()){const label=labelOf(item);const row=visualRow(item,label===nameOf(item)?'对话 '+(items.length-i):label);row.title=item.dataset.file||'';row.addEventListener('click',()=>item.click());children.append(row);}
