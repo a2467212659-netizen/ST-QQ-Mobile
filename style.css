@@ -32,3 +32,35 @@ html.stqq-home #chat .recentChatPinned {position:absolute!important;left:0!impor
 #stqq-settings label {display:flex;align-items:center;gap:8px;white-space:normal;}
 @media(max-width:600px){html.stqq-ext .extensions_info .extension_text_block {flex-basis:calc(100% - 80px)!important;}html.stqq-home #chat .chatNameContainer {grid-template-columns:minmax(0,1fr) auto!important;}html.stqq-home #chat .recentChat > .avatar {width:44px!important;height:44px!important;flex-basis:44px!important;}}
 html:not(.stqq-home) .stqq-more {display:none!important;}
+
+/* v1.1: compact recent chats, avatar + name + date only. */
+html.stqq-home #chat .welcomePanel .recentChat:not(.hidden) {
+  display:flex!important; align-items:center!important; gap:10px!important;
+  padding:7px 5px!important; margin:0!important; min-height:0!important;
+  height:auto!important; max-height:none!important;
+}
+html.stqq-home #chat .welcomePanel .recentChat > .avatar {
+  width:42px!important;height:42px!important;flex:0 0 42px!important;
+  margin:0!important;align-self:center!important;
+}
+html.stqq-home #chat .welcomePanel .recentChatInfo {
+  display:block!important;flex:1 1 0!important;min-width:0!important;
+  height:auto!important;min-height:0!important;padding:0!important;margin:0!important;
+}
+html.stqq-home #chat .welcomePanel .chatNameContainer {
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;
+  align-items:center!important;gap:8px!important;margin:0!important;padding:0!important;
+  height:auto!important;min-height:0!important;
+}
+html.stqq-home #chat .welcomePanel .chatName {
+  display:block!important;font-size:1em!important;line-height:1.3!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+  margin:0!important;min-width:0!important;
+}
+html.stqq-home #chat .welcomePanel .chatDate {
+  font-size:.72em!important;line-height:1.3!important;white-space:nowrap!important;
+  margin:0!important;align-self:center!important;
+}
+html.stqq-home #chat .welcomePanel .recentChat :is(.chatMessageContainer,.chatMessage,.chatStats,.chatActions,.stqq-more,.recentChatPinned) {
+  display:none!important;
+}
