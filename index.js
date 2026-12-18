@@ -24,7 +24,7 @@ function settingsPanel(){
    input.addEventListener('change',()=>{settings[key]=input.checked;apply();const ctx=context();if(ctx?.extensionSettings){ctx.extensionSettings[KEY]={...settings};ctx.saveSettingsDebounced?.();}schedule();});
  }
  const actions=el('div','stqq-settings-actions');
- const theme=el('button','menu_button stqq-open-theme');theme.type='button';theme.append(el('i','fa-solid fa-palette'),el('span','stqq-open-theme-label','打开美化管理助手'));theme.addEventListener('click',openThemeManager);actions.append(theme);const fonts=el('button','menu_button stqq-open-theme');fonts.type='button';fonts.append(el('i','fa-solid fa-font'),el('span','stqq-open-theme-label','字体管理'));fonts.addEventListener('click',openFontManager);actions.append(fonts);body.append(actions);
+ const theme=el('button','menu_button stqq-open-theme');theme.type='button';theme.append(el('i','fa-solid fa-palette'),el('span','stqq-open-theme-label','美化管理'));theme.addEventListener('click',openThemeManager);actions.append(theme);const fonts=el('button','menu_button stqq-open-theme');fonts.type='button';fonts.append(el('i','fa-solid fa-font'),el('span','stqq-open-theme-label','字体管理'));fonts.addEventListener('click',openFontManager);actions.append(fonts);body.append(actions);
  const credit=el('small','stqq-theme-credit','内置美化管理助手 · 原作者 inkfoxxxx');body.append(credit);
  panel.append(toggle,body);host.append(panel);
 }
