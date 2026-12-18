@@ -192,20 +192,6 @@ html.stqq-home #chat .welcomePanel .welcomeHeaderVersionDisplay[data-stqq-versio
 }
 html.stqq-home #chat .welcomePanel .welcomeHeaderVersionDisplay[data-stqq-version]::after {font-size:1rem;}
 
-/* v1.11: content-only counts */
-#chat .mes[mesid] .mes_block > .stqq-message-words {
- display:block!important;position:static!important;align-self:flex-start!important;
- font-size:.72em!important;font-weight:400!important;line-height:1.15!important;
- color:inherit!important;opacity:.75;white-space:nowrap!important;
- margin:2px 0 4px var(--stqq-word-left,0px)!important;padding:0!important;
- width:max-content!important;max-width:100%;text-align:left!important;
- flex:0 0 auto!important;pointer-events:none;transform:none!important;
-}
-#chat .mes[mesid] .mes_block > .stqq-message-words.stqq-word-floating {
- position:absolute!important;top:var(--stqq-word-top)!important;left:var(--stqq-word-left)!important;
- right:auto!important;bottom:auto!important;margin:0!important;z-index:1;
-}
-
 /* v1.11.1: homepage file sizes from native chat metadata. */
 html.stqq-home #chat .welcomePanel .stqq-file-size {white-space:nowrap;opacity:.85;font-size:inherit;line-height:1.2;}
 
@@ -217,3 +203,8 @@ html.stqq-home #chat .welcomePanel .stqq-file-size {font-size:.88em;white-space:
 html.stqq-home #chat .welcomePanel .stqq-delete {width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;flex-basis:26px;}
 html.stqq-home #chat .welcomePanel .stqq-label {overflow-wrap:anywhere;}
 @media(max-width:420px){html.stqq-home #chat .welcomePanel .stqq-card {gap:7px;padding:8px;}html.stqq-home #chat .welcomePanel .stqq-meta {font-size:.68em;}html.stqq-home #chat .welcomePanel .stqq-count-actions {gap:4px;}html.stqq-home #chat .welcomePanel .stqq-file-size {padding-inline-start:4px;}}
+
+/* v1.12: link to separately installed original theme manager. */
+html:not(.stqq-home) .stqq-theme-shortcut {display:none!important;}
+html.stqq-home #chat .welcomePanel .stqq-theme-shortcut {flex:0 0 auto;min-width:28px;align-self:center;}
+#stqq-settings .stqq-theme-credit {display:block;opacity:.7;margin:4px 0;}
