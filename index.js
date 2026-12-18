@@ -2,30 +2,74 @@ const KEY='stqqMobileUI';
 let observer, frame=0;
 const defaults={ext:true,home:true};
 let settings={...defaults};
+const expanded=new Map();
+const panels=new WeakMap();
 function context(){return window.SillyTavern?.getContext?.();}
 function apply(){document.documentElement.classList.toggle('stqq-ext',settings.ext);document.documentElement.classList.toggle('stqq-home',settings.home);}
-function scan(){frame=0;
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
+function settingsPanel(){
  const host=document.querySelector('#extensions_settings2, #extensions_settings');
- if(host&&!document.getElementById('stqq-settings')){
-  const panel=document.createElement('details');panel.id='stqq-settings';panel.className='inline-drawer';
-  const title=document.createElement('summary');title.textContent='QQ风格主页与完整扩展列表';panel.append(title);
-  for(const [key,label] of [['ext','完整显示扩展名称'],['home','QQ风格最近聊天']]){
-   const row=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.checked=settings[key];row.append(input,document.createTextNode(label));panel.append(row);
-   input.addEventListener('change',()=>{settings[key]=input.checked;apply();const ctx=context();if(ctx?.extensionSettings){ctx.extensionSettings[KEY]={...settings};ctx.saveSettingsDebounced?.();}});
-  }
-  host.append(panel);
+ if(!host||document.getElementById('stqq-settings'))return;
+ const panel=el('div','inline-drawer');panel.id='stqq-settings';
+ const toggle=el('div','inline-drawer-toggle inline-drawer-header');
+ toggle.append(el('b','', 'QQ风格主页与完整扩展列表'),el('div','inline-drawer-icon fa-solid fa-circle-chevron-down down'));
+ const body=el('div','inline-drawer-content');body.style.display='none';
+ for(const [key,label] of [['ext','完整显示扩展名称'],['home','QQ风格最近聊天']]){
+   const row=el('label','checkbox_label'),input=el('input');input.type='checkbox';input.checked=settings[key];row.append(input,document.createTextNode(label));body.append(row);
+   input.addEventListener('change',()=>{settings[key]=input.checked;apply();const ctx=context();if(ctx?.extensionSettings){ctx.extensionSettings[KEY]={...settings};ctx.saveSettingsDebounced?.();}schedule();});
  }
- for(const item of document.querySelectorAll('#chat .welcomePanel .recentChat')){
-  const name=item.querySelector('.chatName');if(!name)continue;
-  const raw=name.textContent.trim();
-  const clean=raw.replace(/\s*[-–—]\s*\d{4}-\d{2}-\d{2}@\d+h\d+m\d+s\d+ms\s*$/,'').trim();
-  const parts=clean.split(/\s+[–—-]\s+/);
-  const short=parts.length===2&&parts[0]===parts[1]?parts[0]:clean;
-  if(name.dataset.stqqLabel!==short)name.dataset.stqqLabel=short;
- }
+ panel.append(toggle,body);host.append(panel);
 }
+function timeOf(item){
+ const date=item.querySelector('.chatDate');
+ const raw=date?.title||date?.textContent||'';
+ const m=window.moment;
+ if(typeof m==='function'){const d=m(raw,['YYYY/MM/DD HH:mm:ss','YYYY-MM-DD HH:mm:ss','YYYY/MM/DD','YYYY-MM-DD','LLL','LL','lll','ll',m.ISO_8601],true);if(d.isValid())return d.valueOf();}
+ const t=Date.parse(raw);if(Number.isFinite(t))return t;
+ const d=Date.parse(date?.textContent||'');return Number.isFinite(d)?d:0;
+}
+function identity(item){return item.dataset.group?'group:'+item.dataset.group:item.dataset.avatar?'char:'+item.dataset.avatar:'file:'+item.dataset.file;}
+function countOf(item){return item.querySelector('.counterBlock small')?.textContent.trim()||'';}
+function nameOf(item){return item.querySelector('.characterName')?.textContent.trim()||item.querySelector('.avatar img')?.alt||item.querySelector('.chatName')?.textContent.trim()||'聊天';}
+function labelOf(item){const file=item.dataset.file||'';const name=nameOf(item);return file.replace(/\s*[-–—]?\s*\d{4}-\d{2}-\d{2}@\d+h\d+m\d+s\d+ms\s*$/,'').trim()||name;}
+function restore(list){const old=panels.get(list);if(!old)return;old.wrapper.remove();list.classList.remove('stqq-grouped');panels.delete(list);}
+function groupList(list){
+ if(!settings.home){restore(list);return;}
+ const all=[...list.querySelectorAll(':scope > .recentChat')];
+ const old=panels.get(list);
+ const more=list.querySelector(':scope > .showMoreChats');
+ const signature=JSON.stringify(all.map(x=>[identity(x),x.dataset.file,x.classList.contains('hidden'),nameOf(x),labelOf(x),countOf(x),x.querySelector('.chatDate')?.textContent,x.querySelector('.chatDate')?.title]));
+ if(old&&old.signature===signature&&old.items.every((x,i)=>x===all[i])&&old.wrapper.isConnected)return;
+ restore(list);
+ if(!all.length)return;
+ const groups=new Map();
+ for(const item of all){const key=identity(item);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(item);}
+ const ordered=[...groups.entries()].map(([key,items])=>[key,items.sort((a,b)=>timeOf(b)-timeOf(a))]).sort((a,b)=>timeOf(b[1][0])-timeOf(a[1][0]));
+ const wrapper=el('div','stqq-groups');
+ function visualRow(item,label){
+  const row=el('button','stqq-card');row.type='button';
+  const avatar=item.querySelector('.avatar');if(avatar){const copy=avatar.cloneNode(true);copy.removeAttribute('id');copy.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));row.append(copy);}
+  const text=el('span','stqq-label',label);
+  const meta=el('span','stqq-meta');meta.append(el('span','stqq-date',item.querySelector('.chatDate')?.textContent.trim()||''));
+  const count=countOf(item);if(count)meta.append(el('span','stqq-count',count+' 楼'));
+  row.append(text,meta);return row;
+ }
+ for(const [key,items] of ordered){
+  if(!items.some(x=>!x.classList.contains('hidden')))continue;
+  const latest=items[0];
+  if(items.length===1){const row=visualRow(latest,nameOf(latest));row.addEventListener('click',()=>latest.click());wrapper.append(row);continue;}
+  const group=el('div','stqq-group'),head=visualRow(latest,nameOf(latest));
+  const arrow=el('i','fa-solid fa-chevron-down stqq-arrow');head.append(arrow);
+  const children=el('div','stqq-children');
+  for(const [i,item] of items.entries()){const label=labelOf(item);const row=visualRow(item,label===nameOf(item)?'对话 '+(items.length-i):label);row.title=item.dataset.file||'';row.addEventListener('click',()=>item.click());children.append(row);}
+  function sync(){const open=expanded.get(key)===true;children.hidden=!open;head.setAttribute('aria-expanded',String(open));arrow.classList.toggle('stqq-rotated',open);}
+  head.addEventListener('click',()=>{expanded.set(key,!expanded.get(key));sync();});sync();group.append(head,children);wrapper.append(group);
+ }
+ list.insertBefore(wrapper,more||null);list.classList.add('stqq-grouped');panels.set(list,{wrapper,signature,items:all});
+}
+function scan(){frame=0;settingsPanel();document.querySelectorAll('#chat .welcomePanel .recentChatList').forEach(groupList);}
 function schedule(){if(!frame)frame=requestAnimationFrame(scan);}
-function start(){if(observer)return;settings={...defaults,...context()?.extensionSettings?.[KEY]};apply();observer=new MutationObserver(schedule);observer.observe(document.body,{childList:true,subtree:true});schedule();}
-export function onDisable(){observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home');document.querySelectorAll('.stqq-more,#stqq-settings').forEach(x=>x.remove());document.querySelectorAll('.stqq-open').forEach(x=>x.classList.remove('stqq-open'));}
+function start(){if(observer)return;settings={...defaults,...context()?.extensionSettings?.[KEY]};apply();observer=new MutationObserver(schedule);observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class'],characterData:true});schedule();}
+export function onDisable(){observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();}
 export function onEnable(){start();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
