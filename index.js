@@ -185,9 +185,23 @@ function groupList(list){
  list.insertBefore(wrapper,more||null);list.classList.add('stqq-grouped');panels.set(list,{wrapper,signature,items:all});
 }
 function syncMotto(){const value=typeof settings.motto==='string'?settings.motto:DEFAULT_MOTTO;document.querySelectorAll('#chat .welcomePanel .welcomeHeaderVersionDisplay').forEach(node=>{if(node.dataset.stqqMotto!==value)node.dataset.stqqMotto=value;});}
-function scan(){frame=0;settingsPanel();syncMotto();syncPersonaOrganizer(settings.persona);syncBackgroundEntry();document.querySelectorAll('#chat .welcomePanel .welcomeHeaderVersionDisplay').forEach(node=>{const match=node.textContent.match(/SillyTavern\s+v?\d+(?:\.\d+)+(?:-[\w.]+)?/i);if(match&&node.dataset.stqqVersion!==match[0])node.dataset.stqqVersion=match[0];});document.querySelectorAll('#chat .welcomePanel .recentChatList').forEach(groupList);}
+function syncPersonaControls(){
+ const controls=document.getElementById('persona_controls');
+ if(!controls)return;
+ const block=controls.querySelector('.persona_controls_buttons_block');
+ const select=controls.querySelector('#persona-management-dropdown');
+ if(!block||!select||!select.querySelector('#persona_lorebook_link'))return;
+ if(!controls.classList.contains('stqq-compact-persona-controls'))controls.classList.add('stqq-compact-persona-controls');
+ if(!block.querySelector('#stqq-persona-lore-link')){
+  const link=el('button','menu_button fa-solid fa-link');link.id='stqq-persona-lore-link';link.type='button';
+  link.title='绑定人设世界书';link.setAttribute('aria-label',link.title);
+  link.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const option=select.querySelector('#persona_lorebook_link');if(!option)return;select.selectedIndex=option.index;select.dispatchEvent(new Event('change',{bubbles:true}));});
+  const lore=block.querySelector('#persona_lore_button');if(lore)lore.after(link);else block.append(link);
+ }
+}
+function scan(){frame=0;settingsPanel();syncPersonaControls();syncMotto();syncPersonaOrganizer(settings.persona);syncBackgroundEntry();document.querySelectorAll('#chat .welcomePanel .welcomeHeaderVersionDisplay').forEach(node=>{const match=node.textContent.match(/SillyTavern\s+v?\d+(?:\.\d+)+(?:-[\w.]+)?/i);if(match&&node.dataset.stqqVersion!==match[0])node.dataset.stqqVersion=match[0];});document.querySelectorAll('#chat .welcomePanel .recentChatList').forEach(groupList);}
 function schedule(){if(!frame)frame=requestAnimationFrame(scan);}
 function start(){if(observer)return;settings={...defaults,...context()?.extensionSettings?.[KEY]};delete settings.words;apply();startFontManager();void startPersonaOrganizer(settings.persona);observer=new MutationObserver(schedule);observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class'],characterData:true});schedule();}
-export function onDisable(){stopPersonaOrganizer();stopFontManager();observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-bg-hidden').forEach(n=>n.classList.remove('stqq-bg-hidden'));document.querySelectorAll('#stqq-native-bg,#stqq-bg-back').forEach(n=>n.remove());document.querySelectorAll('.stqq-message-words,#stqq-chat-words,.stqq-theme-shortcut').forEach(n=>n.remove());}
+export function onDisable(){document.getElementById('stqq-persona-lore-link')?.remove();document.getElementById('persona_controls')?.classList.remove('stqq-compact-persona-controls');stopPersonaOrganizer();stopFontManager();observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-bg-hidden').forEach(n=>n.classList.remove('stqq-bg-hidden'));document.querySelectorAll('#stqq-native-bg,#stqq-bg-back').forEach(n=>n.remove());document.querySelectorAll('.stqq-message-words,#stqq-chat-words,.stqq-theme-shortcut').forEach(n=>n.remove());}
 export function onEnable(){start();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
