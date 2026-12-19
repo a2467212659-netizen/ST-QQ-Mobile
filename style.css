@@ -462,3 +462,14 @@ html.stqq-global-wrap :is(#rm_print_characters_block,#user_avatar_block) .ch_nam
 #stqq-settings .stqq-bg-title {font-size:.88em;line-height:1.35;}
 #stqq-settings .stqq-bg-detail {font-size:.78em;line-height:1.45;opacity:.82;overflow-wrap:anywhere;}
 #stqq-settings .stqq-bg-badge {justify-self:start;padding:2px 6px;border-radius:5px;font-size:.72em;background:var(--SmartThemeQuoteColor,#5b9bd5);color:white;}
+
+/* v1.19.0: opt-in hidden media playback keepalive for mobile browsers */
+#stqq-settings .stqq-bg-media {display:grid;gap:7px;margin:10px 0 2px;padding:9px;border:1px solid var(--SmartThemeBorderColor);border-radius:9px;min-width:0;box-sizing:border-box;}
+#stqq-settings .stqq-bg-media > strong {font-size:.9em;}
+#stqq-settings .stqq-bg-media-note {font-size:.76em;line-height:1.45;opacity:.78;overflow-wrap:anywhere;}
+#stqq-settings .stqq-bg-media-status {display:grid;gap:4px;min-width:0;padding:7px 8px;border-radius:7px;background:var(--SmartThemeBlurTintColor,rgba(127,127,127,.08));border-left:3px solid var(--SmartThemeBorderColor);}
+#stqq-settings .stqq-bg-media-status[data-level="success"] {border-left-color:var(--SmartThemeEmColor,#55a878);}
+#stqq-settings .stqq-bg-media-status[data-level="warning"] {border-left-color:var(--SmartThemeWarningColor,#d6a34a);}
+#stqq-settings .stqq-bg-media-actions {display:flex;gap:7px;flex-wrap:wrap;}
+#stqq-settings .stqq-bg-media-actions .menu_button {flex:1 1 110px;min-width:0;}
+#stqq-settings .stqq-bg-media-actions .menu_button:disabled {opacity:.45;cursor:not-allowed;}
