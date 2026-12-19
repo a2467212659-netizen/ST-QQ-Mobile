@@ -518,11 +518,11 @@ html.stqq-global-wrap :is(#rm_print_characters_block,#user_avatar_block) .ch_nam
 #stqq-theme-dialog::backdrop {background:rgba(0,0,0,.35);}
 #stqq-theme-dialog .stqq-theme-dialog-bar {display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;}
 #stqq-theme-dialog #theme-manager-panel {width:100%!important;min-width:0!important;box-sizing:border-box!important;}
-#stqq-theme-dialog #tm-advanced-formatting-section {margin-top:10px;border:1px solid var(--SmartThemeBorderColor);border-radius:8px;padding:8px;min-width:0;}
-#stqq-theme-dialog #tm-advanced-formatting-section > summary {cursor:pointer;padding:5px;}
-#stqq-theme-dialog #tm-advanced-formatting-section:not([open]) > .stqq-advanced-host {display:none!important;}
-#stqq-theme-dialog #AdvancedFormatting.stqq-embedded-formatting {display:block!important;position:static!important;inset:auto!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important;box-sizing:border-box!important;}
-#stqq-theme-dialog #AdvancedFormatting .flex-container {min-width:0;}
-#stqq-theme-dialog #AdvancedFormatting :is(input,textarea,select) {max-width:100%;box-sizing:border-box;}
-body:has(#main_api option[value="openai"]:checked) #stqq-theme-dialog #AdvancedFormatting [data-cc-null]{opacity:.5;filter:grayscale(.5);cursor:not-allowed;}
-body:has(#main_api option[value="openai"]:checked) #stqq-theme-dialog #advanced-formatting-cc-notice{display:flex;}
+
+/* v1.21.4: native drawer shortcuts in extension; hide only navbar toggles */
+#advanced-formatting-button > .stqq-native-entry-hidden,#backgrounds-drawer-toggle.stqq-native-entry-hidden,#logo_block .drawer-toggle.stqq-native-entry-hidden {display:none!important;}
+#advanced-formatting-button:has(> .stqq-native-entry-hidden),#backgrounds-button:has(> .stqq-native-entry-hidden),#logo_block:has(> .stqq-native-entry-hidden) {flex:0 0 0!important;width:0!important;min-width:0!important;margin:0!important;padding:0!important;}
+#stqq-settings .stqq-settings-actions {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;}
+#stqq-settings .stqq-settings-actions > button {width:100%!important;min-width:0!important;height:auto!important;min-height:32px!important;white-space:normal!important;line-height:1.3!important;}
+#stqq-settings .stqq-open-theme-label {min-width:0;overflow-wrap:anywhere;}
+.stqq-native-back {flex:0 0 auto!important;min-width:28px!important;min-height:28px!important;}
