@@ -8,7 +8,7 @@ import {start503Retry,stop503Retry} from './retry-503.js';
 const KEY='stqqMobileUI';
 let observer, frame=0;
 const DEFAULT_MOTTO='世界无限，此爱不变';
-const defaults={home:true,persona:true,globalWrap:true,backgroundMonitor:true,retry503:true,motto:DEFAULT_MOTTO};
+const defaults={home:true,persona:true,globalWrap:true,backgroundMonitor:true,retry503:true,retry503Count:5,motto:DEFAULT_MOTTO};
 let settings={...defaults};
 const expanded=new Map();
 const showAllLists=new WeakMap();
@@ -19,12 +19,13 @@ function renderBackgroundStatus(data=backgroundStatus){backgroundStatus=data;con
 let retry503Status={state:'idle'};
 function render503RetryStatus(data=retry503Status){
  retry503Status=data;const box=document.getElementById('stqq-503-status');if(!box)return;
+ const limit=Number(settings.retry503Count)||5;
  const messages={
   retrying:'检测到 503，正在进行第 '+data.attempt+'/'+data.maxRetries+' 次重试，等待 '+Math.ceil(data.delay/1000)+' 秒。',
   recovered:'503 重试成功，服务器已恢复响应。',
-  failed:'已达到 503 重试上限，已将最后一次错误交还酒馆处理。',
+  failed:'已达到 '+limit+' 次重试上限，已将最后一次错误交还酒馆处理。',
   aborted:'重试等待已取消。',
-  idle:'仅对酒馆文本生成请求生效：503 时最多重试 3 次，间隔递增并遵循 Retry-After。',
+  idle:'仅对文本生成请求生效：最多重试 '+limit+' 次，采用递增间隔并遵循 Retry-After。',
   disabled:'503 自动重试已关闭。'
  };
  box.dataset.level=data.state==='retrying'?'warning':data.state==='recovered'?'success':data.state==='failed'||data.state==='aborted'?'warning':'neutral';
@@ -40,19 +41,51 @@ function settingsPanel(){
  if(!host||document.getElementById('stqq-settings'))return;
  const panel=el('div','inline-drawer');panel.id='stqq-settings';
  const toggle=el('div','inline-drawer-toggle inline-drawer-header');
- toggle.append(el('b','', '显示优化'),el('div','inline-drawer-icon fa-solid fa-circle-chevron-down down'));
+ toggle.append(el('b','','显示优化'),el('div','inline-drawer-icon fa-solid fa-circle-chevron-down down'));
  const body=el('div','inline-drawer-content');body.style.display='none';
- for(const [key,label] of [['globalWrap','全局名称自动换行'],['home','QQ风格最近聊天'],['persona','User 人设整理（仅当前 Char 绑定）']]){
-   const row=el('label','checkbox_label'),input=el('input');input.type='checkbox';input.checked=settings[key];row.append(input,document.createTextNode(label));body.append(row);
-   input.addEventListener('change',()=>{settings[key]=input.checked;apply();const ctx=context();if(ctx?.extensionSettings){ctx.extensionSettings[KEY]={...settings};ctx.saveSettingsDebounced?.();}schedule();});
+ function persist(){const c=context();if(c?.extensionSettings){c.extensionSettings[KEY]={...settings};c.saveSettingsDebounced?.();}}
+ function group(title,description){
+  const box=el('section','stqq-settings-group');
+  box.append(el('strong','stqq-settings-group-title',title));
+  if(description)box.append(el('small','stqq-settings-group-description',description));
+  body.append(box);return box;
  }
- const bgBox=el('div','stqq-bg-protection');
- const bgToggle=el('label','checkbox_label');const bgInput=el('input');bgInput.type='checkbox';bgInput.checked=settings.backgroundMonitor!==false;bgToggle.append(bgInput,document.createTextNode('后台生成保护（状态监控）'));
- bgInput.addEventListener('change',()=>{settings.backgroundMonitor=bgInput.checked;const ctx=context();if(ctx?.extensionSettings){ctx.extensionSettings[KEY]={...settings};ctx.saveSettingsDebounced?.();}startBackgroundMonitor(settings.backgroundMonitor,context(),renderBackgroundStatus);});
- const bgStatus=el('div','stqq-bg-status');bgStatus.id='stqq-bg-status';bgBox.append(bgToggle,bgStatus);
- const retryToggle=el('label','checkbox_label');const retryInput=el('input');retryInput.type='checkbox';retryInput.checked=settings.retry503!==false;retryToggle.append(retryInput,document.createTextNode('503 自动重试（文本生成请求）'));
- retryInput.addEventListener('change',()=>{settings.retry503=retryInput.checked;const ctx=context();if(ctx?.extensionSettings){ctx.extensionSettings[KEY]={...settings};ctx.saveSettingsDebounced?.();}start503Retry(settings.retry503,render503RetryStatus);render503RetryStatus({state:settings.retry503?'idle':'disabled'});});
- const retryStatus=el('small','stqq-503-status');retryStatus.id='stqq-503-status';bgBox.append(retryToggle,retryStatus);body.append(bgBox);renderBackgroundStatus();render503RetryStatus();
+ function checkbox(parent,key,label,onChange=()=>{}){
+  const row=el('label','checkbox_label stqq-setting-checkbox'),input=el('input');
+  input.type='checkbox';input.checked=settings[key]!==false;
+  row.append(input,document.createTextNode(label));parent.append(row);
+  input.addEventListener('change',()=>{settings[key]=input.checked;persist();onChange(input.checked);});
+  return input;
+ }
+ const displayGroup=group('显示与整理','控制主页布局、名称换行和人设列表。');
+ for(const [key,label] of [['globalWrap','全局名称自动换行'],['home','QQ 风格最近聊天'],['persona','User 人设整理（仅当前 Char 绑定）']]){
+  checkbox(displayGroup,key,label,()=>{apply();schedule();});
+ }
+ const appearanceGroup=group('主题与外观','集中管理主题、背景、字体和主页文案。');
+ const mottoRow=el('div','stqq-motto-row');
+ const mottoLabel=el('label','','主页文案');mottoLabel.htmlFor='stqq-motto-input';
+ const mottoInput=el('input','text_pole');mottoInput.id='stqq-motto-input';mottoInput.type='text';mottoInput.maxLength=120;mottoInput.placeholder='留空则不显示文案';mottoInput.value=typeof settings.motto==='string'?settings.motto:DEFAULT_MOTTO;
+ const mottoReset=el('button','menu_button','恢复默认');mottoReset.type='button';
+ function updateMotto(value){settings.motto=value.slice(0,120);persist();syncMotto();}
+ mottoInput.addEventListener('input',()=>updateMotto(mottoInput.value));
+ mottoReset.addEventListener('click',()=>{mottoInput.value=DEFAULT_MOTTO;updateMotto(DEFAULT_MOTTO);});
+ mottoRow.append(mottoLabel,mottoInput,mottoReset);appearanceGroup.append(mottoRow);
+ const actions=el('div','stqq-settings-actions');
+ const theme=el('button','menu_button stqq-open-theme');theme.type='button';theme.append(el('i','fa-solid fa-palette'),el('span','stqq-open-theme-label','主题管理'));theme.addEventListener('click',openThemeManager);actions.append(theme);
+ const fonts=el('button','menu_button stqq-open-theme');fonts.type='button';fonts.append(el('i','fa-solid fa-font'),el('span','stqq-open-theme-label','字体管理'));fonts.addEventListener('click',openFontManager);actions.append(fonts);
+ appearanceGroup.append(actions);
+ appearanceGroup.append(el('small','stqq-theme-credit','高级格式化设置已整合至主题管理面板。'));
+ const protectionGroup=group('后台与生成保护','后台状态监控、本地媒体保活，以及生成服务 503 自动重试。');
+ checkbox(protectionGroup,'backgroundMonitor','后台生成状态监控',value=>startBackgroundMonitor(value,context(),renderBackgroundStatus));
+ const bgStatus=el('div','stqq-bg-status');bgStatus.id='stqq-bg-status';protectionGroup.append(bgStatus);renderBackgroundStatus();
+ checkbox(protectionGroup,'retry503','503 自动重试（文本生成请求）',value=>{start503Retry(value,render503RetryStatus,settings.retry503Count);render503RetryStatus({state:value?'idle':'disabled'});});
+ const retryRow=el('div','stqq-503-count-row');
+ const retryLabel=el('label','','最大重试次数');retryLabel.htmlFor='stqq-503-count';
+ const retryInput=el('input','text_pole');retryInput.id='stqq-503-count';retryInput.type='number';retryInput.min='1';retryInput.max='10';retryInput.step='1';retryInput.inputMode='numeric';retryInput.value=String(Math.max(1,Math.min(10,Number(settings.retry503Count)||5)));
+ retryInput.title='收到 503 后，最多重新发送的次数（不含首次请求），范围 1–10。';
+ retryInput.addEventListener('change',()=>{const n=Math.max(1,Math.min(10,Math.round(Number(retryInput.value)||5)));settings.retry503Count=n;retryInput.value=String(n);persist();start503Retry(settings.retry503!==false,render503RetryStatus,n);render503RetryStatus({state:settings.retry503===false?'disabled':'idle'});});
+ retryRow.append(retryLabel,retryInput);protectionGroup.append(retryRow);
+ const retryStatus=el('small','stqq-503-status');retryStatus.id='stqq-503-status';protectionGroup.append(retryStatus);render503RetryStatus();
  const mediaBox=el('div','stqq-bg-media');
  mediaBox.append(el('strong','','本地媒体保活（实验功能）'));
  mediaBox.append(el('small','stqq-bg-media-note','通过静音隐藏视频尝试让 X 浏览器维持后台媒体播放。必须手动启动；可能出现系统媒体通知，并增加耗电。'));
@@ -64,18 +97,7 @@ function settingsPanel(){
  mediaStop.addEventListener('click',()=>{stopMediaKeepAlive(renderMediaKeepAliveStatus);});
  mediaActions.append(mediaStart,mediaStop);mediaBox.append(mediaActions);
  mediaBox.append(el('small','stqq-bg-media-note','请先在 X 浏览器的酒馆网站设置中开启「允许后台播放」。此方法只能降低浏览器进程被回收的概率，不能保证网页 JS 不被冻结，也不能保证 AI 请求一定持续。页面刷新后需要重新手动启动。'));
- body.append(mediaBox);renderMediaKeepAliveStatus();
- const mottoRow=el('div','stqq-motto-row');
- const mottoLabel=el('label','','主页文案');mottoLabel.htmlFor='stqq-motto-input';
- const mottoInput=el('input','text_pole');mottoInput.id='stqq-motto-input';mottoInput.type='text';mottoInput.maxLength=120;mottoInput.placeholder='留空则不显示文案';mottoInput.value=typeof settings.motto==='string'?settings.motto:DEFAULT_MOTTO;
- const mottoReset=el('button','menu_button','恢复默认');mottoReset.type='button';
- function updateMotto(value){settings.motto=value.slice(0,120);const c=context();if(c?.extensionSettings){c.extensionSettings[KEY]={...settings};c.saveSettingsDebounced?.();}syncMotto();}
- mottoInput.addEventListener('input',()=>updateMotto(mottoInput.value));
- mottoReset.addEventListener('click',()=>{mottoInput.value=DEFAULT_MOTTO;updateMotto(DEFAULT_MOTTO);});
- mottoRow.append(mottoLabel,mottoInput,mottoReset);body.append(mottoRow);
- const actions=el('div','stqq-settings-actions');
- const theme=el('button','menu_button stqq-open-theme');theme.type='button';theme.append(el('i','fa-solid fa-palette'),el('span','stqq-open-theme-label','美化管理'));theme.addEventListener('click',openThemeManager);actions.append(theme);const fonts=el('button','menu_button stqq-open-theme');fonts.type='button';fonts.append(el('i','fa-solid fa-font'),el('span','stqq-open-theme-label','字体管理'));fonts.addEventListener('click',openFontManager);actions.append(fonts);body.append(actions);
- const credit=el('small','stqq-theme-credit','内置美化管理助手 · 原作者 inkfoxxxx');body.append(credit);
+ protectionGroup.append(mediaBox);renderMediaKeepAliveStatus();
  panel.append(toggle,body);host.append(panel);
 }
 function timeOf(item){
@@ -316,7 +338,7 @@ function start(){
  document.addEventListener('input',worldInput);
  window.addEventListener('resize',queueWorldTitles);
  document.fonts?.addEventListener?.('loadingdone',queueWorldTitles);
- startFontManager();void startPersonaOrganizer(settings.persona);startBackgroundMonitor(settings.backgroundMonitor!==false,context(),renderBackgroundStatus);start503Retry(settings.retry503!==false,render503RetryStatus);
+ startFontManager();void startPersonaOrganizer(settings.persona);startBackgroundMonitor(settings.backgroundMonitor!==false,context(),renderBackgroundStatus);settings.retry503Count=Math.max(1,Math.min(10,Math.round(Number(settings.retry503Count)||5)));start503Retry(settings.retry503!==false,render503RetryStatus,settings.retry503Count);
  observer=new MutationObserver(onMutations);
  observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class'],characterData:true});
  const c=context();
