@@ -478,3 +478,20 @@ html.stqq-global-wrap :is(#rm_print_characters_block,#user_avatar_block) .ch_nam
 #stqq-settings .stqq-503-status {font-size:.76em;line-height:1.45;opacity:.82;overflow-wrap:anywhere;padding:5px 7px;border-radius:6px;background:var(--SmartThemeBlurTintColor,rgba(127,127,127,.08));}
 #stqq-settings .stqq-503-status[data-level="success"] {color:var(--SmartThemeEmColor,#55a878);}
 #stqq-settings .stqq-503-status[data-level="warning"] {color:var(--SmartThemeWarningColor,#d6a34a);}
+
+/* v1.21.0: grouped settings and Advanced Formatting inside Theme Manager */
+#stqq-settings .stqq-settings-group {display:grid;gap:8px;margin:10px 0;padding:11px;border:1px solid var(--SmartThemeBorderColor);border-radius:10px;min-width:0;box-sizing:border-box;}
+#stqq-settings .stqq-settings-group-title {font-size:.94em;line-height:1.35;}
+#stqq-settings .stqq-settings-group-description {font-size:.76em;line-height:1.45;opacity:.72;overflow-wrap:anywhere;}
+#stqq-settings .stqq-setting-checkbox {margin:0!important;min-width:0;}
+#stqq-settings .stqq-503-count-row {display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;}
+#stqq-settings .stqq-503-count-row label {font-size:.84em;}
+#stqq-settings #stqq-503-count {width:76px;min-width:64px;text-align:center;}
+#stqq-settings .stqq-settings-group .stqq-settings-actions {margin-top:2px;}
+#theme-manager-panel .tm-advanced-formatting-section {margin:14px 0 8px;padding:10px;border:1px solid var(--SmartThemeBorderColor);border-radius:10px;min-width:0;box-sizing:border-box;}
+#theme-manager-panel #advanced-formatting-button {display:block!important;width:100%;margin:0!important;}
+#theme-manager-panel #advanced-formatting-button > .drawer-toggle {display:flex;align-items:center;gap:9px;min-height:38px;padding:7px 9px;border-radius:7px;background:var(--SmartThemeBlurTintColor,rgba(127,127,127,.08));cursor:pointer;}
+#theme-manager-panel .tm-advanced-formatting-label {font-size:.9em;font-weight:600;line-height:1.35;}
+#theme-manager-panel #AdvancedFormatting {max-height:none;overflow:visible;}
+#theme-manager-panel #AdvancedFormatting .flex-container {min-width:0;}
+#theme-manager-panel #AdvancedFormatting textarea,#theme-manager-panel #AdvancedFormatting input,#theme-manager-panel #AdvancedFormatting select {max-width:100%;box-sizing:border-box;}
