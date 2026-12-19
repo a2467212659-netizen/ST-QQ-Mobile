@@ -3,11 +3,12 @@ import {startPersonaOrganizer,syncPersonaOrganizer,stopPersonaOrganizer} from '.
 import {openFontManager,startFontManager,stopFontManager} from './font-manager.js';
 import {startBackgroundMonitor,stopBackgroundMonitor} from './background-monitor.js';
 import {startMediaKeepAlive,stopMediaKeepAlive} from './background-media-keepalive.js';
+import {start503Retry,stop503Retry} from './retry-503.js';
 
 const KEY='stqqMobileUI';
 let observer, frame=0;
 const DEFAULT_MOTTO='世界无限，此爱不变';
-const defaults={home:true,persona:true,globalWrap:true,backgroundMonitor:true,motto:DEFAULT_MOTTO};
+const defaults={home:true,persona:true,globalWrap:true,backgroundMonitor:true,retry503:true,motto:DEFAULT_MOTTO};
 let settings={...defaults};
 const expanded=new Map();
 const showAllLists=new WeakMap();
@@ -15,6 +16,19 @@ const DEFAULT_VISIBLE_GROUPS=5;
 const panels=new WeakMap();
 let backgroundStatus={level:'neutral',title:'后台监控正在初始化',detail:'监控仅用于观察状态，不能阻止浏览器或系统冻结。',generating:false};
 function renderBackgroundStatus(data=backgroundStatus){backgroundStatus=data;const box=document.getElementById('stqq-bg-status');if(!box)return;box.dataset.level=data.level||'neutral';box.replaceChildren(el('strong','stqq-bg-title',data.title||'状态未知'),el('small','stqq-bg-detail',data.detail||''));if(data.generating)box.append(el('span','stqq-bg-badge','生成中'));}
+let retry503Status={state:'idle'};
+function render503RetryStatus(data=retry503Status){
+ retry503Status=data;const box=document.getElementById('stqq-503-status');if(!box)return;
+ const messages={
+  retrying:'检测到 503，正在进行第 '+data.attempt+'/'+data.maxRetries+' 次重试，等待 '+Math.ceil(data.delay/1000)+' 秒。',
+  recovered:'503 重试成功，服务器已恢复响应。',
+  failed:'已达到 503 重试上限，已将最后一次错误交还酒馆处理。',
+  aborted:'重试等待已取消。',
+  idle:'仅对酒馆文本生成请求生效：503 时最多重试 3 次，间隔递增并遵循 Retry-After。'
+ };
+ box.dataset.level=data.state==='retrying'?'warning':data.state==='recovered'?'success':data.state==='failed'||data.state==='aborted'?'warning':'neutral';
+ box.textContent=messages[data.state]||messages.idle;
+}
 let mediaKeepAliveStatus={level:'neutral',title:'尚未启动媒体保活',detail:'需在开始生成前手动点击启动；浏览器会显示媒体播放状态。'};
 function renderMediaKeepAliveStatus(data=mediaKeepAliveStatus){mediaKeepAliveStatus=data;const box=document.getElementById('stqq-bg-media-status');if(box){box.dataset.level=data.level||'neutral';box.replaceChildren(el('strong','stqq-bg-title',data.title||'状态未知'),el('small','stqq-bg-detail',data.detail||''));}const start=document.getElementById('stqq-bg-media-start'),stop=document.getElementById('stqq-bg-media-stop');if(start)start.disabled=!!data.active;if(stop)stop.disabled=!data.active;}
 function context(){return window.SillyTavern?.getContext?.();}
@@ -34,7 +48,10 @@ function settingsPanel(){
  const bgBox=el('div','stqq-bg-protection');
  const bgToggle=el('label','checkbox_label');const bgInput=el('input');bgInput.type='checkbox';bgInput.checked=settings.backgroundMonitor!==false;bgToggle.append(bgInput,document.createTextNode('后台生成保护（状态监控）'));
  bgInput.addEventListener('change',()=>{settings.backgroundMonitor=bgInput.checked;const ctx=context();if(ctx?.extensionSettings){ctx.extensionSettings[KEY]={...settings};ctx.saveSettingsDebounced?.();}startBackgroundMonitor(settings.backgroundMonitor,context(),renderBackgroundStatus);});
- const bgStatus=el('div','stqq-bg-status');bgStatus.id='stqq-bg-status';bgBox.append(bgToggle,bgStatus);body.append(bgBox);renderBackgroundStatus();
+ const bgStatus=el('div','stqq-bg-status');bgStatus.id='stqq-bg-status';bgBox.append(bgToggle,bgStatus);
+ const retryToggle=el('label','checkbox_label');const retryInput=el('input');retryInput.type='checkbox';retryInput.checked=settings.retry503!==false;retryToggle.append(retryInput,document.createTextNode('503 自动重试（文本生成请求）'));
+ retryInput.addEventListener('change',()=>{settings.retry503=retryInput.checked;const ctx=context();if(ctx?.extensionSettings){ctx.extensionSettings[KEY]={...settings};ctx.saveSettingsDebounced?.();}start503Retry(settings.retry503,render503RetryStatus);render503RetryStatus({state:'idle'});});
+ const retryStatus=el('small','stqq-503-status');retryStatus.id='stqq-503-status';bgBox.append(retryToggle,retryStatus);body.append(bgBox);renderBackgroundStatus();render503RetryStatus();
  const mediaBox=el('div','stqq-bg-media');
  mediaBox.append(el('strong','','本地媒体保活（实验功能）'));
  mediaBox.append(el('small','stqq-bg-media-note','通过静音隐藏视频尝试让 X 浏览器维持后台媒体播放。必须手动启动；可能出现系统媒体通知，并增加耗电。'));
@@ -298,7 +315,7 @@ function start(){
  document.addEventListener('input',worldInput);
  window.addEventListener('resize',queueWorldTitles);
  document.fonts?.addEventListener?.('loadingdone',queueWorldTitles);
- startFontManager();void startPersonaOrganizer(settings.persona);startBackgroundMonitor(settings.backgroundMonitor!==false,context(),renderBackgroundStatus);
+ startFontManager();void startPersonaOrganizer(settings.persona);startBackgroundMonitor(settings.backgroundMonitor!==false,context(),renderBackgroundStatus);start503Retry(settings.retry503!==false,render503RetryStatus);
  observer=new MutationObserver(onMutations);
  observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class'],characterData:true});
  const c=context();
@@ -309,6 +326,6 @@ function start(){
  }
  schedule();
 }
-export function onDisable(){for(const fn of eventCleanup)fn();eventCleanup=[];jobs.clear();document.removeEventListener('input',worldInput);window.removeEventListener('resize',queueWorldTitles);document.fonts?.removeEventListener?.('loadingdone',queueWorldTitles);clearWorldTitles();document.getElementById('stqq-persona-lore-link')?.remove();document.getElementById('persona_controls')?.classList.remove('stqq-compact-persona-controls');stopPersonaOrganizer();stopFontManager();stopBackgroundMonitor();stopMediaKeepAlive(renderMediaKeepAliveStatus);observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home','stqq-regex-wrap','stqq-world-wrap','stqq-global-wrap');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-bg-hidden').forEach(n=>n.classList.remove('stqq-bg-hidden'));document.querySelectorAll('#stqq-native-bg,#stqq-bg-back').forEach(n=>n.remove());document.querySelectorAll('.stqq-message-words,#stqq-chat-words,.stqq-theme-shortcut').forEach(n=>n.remove());}
+export function onDisable(){for(const fn of eventCleanup)fn();eventCleanup=[];jobs.clear();document.removeEventListener('input',worldInput);window.removeEventListener('resize',queueWorldTitles);document.fonts?.removeEventListener?.('loadingdone',queueWorldTitles);clearWorldTitles();document.getElementById('stqq-persona-lore-link')?.remove();document.getElementById('persona_controls')?.classList.remove('stqq-compact-persona-controls');stopPersonaOrganizer();stopFontManager();stopBackgroundMonitor();stopMediaKeepAlive(renderMediaKeepAliveStatus);stop503Retry();observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home','stqq-regex-wrap','stqq-world-wrap','stqq-global-wrap');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-bg-hidden').forEach(n=>n.classList.remove('stqq-bg-hidden'));document.querySelectorAll('#stqq-native-bg,#stqq-bg-back').forEach(n=>n.remove());document.querySelectorAll('.stqq-message-words,#stqq-chat-words,.stqq-theme-shortcut').forEach(n=>n.remove());}
 export function onEnable(){start();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
