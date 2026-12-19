@@ -1,16 +1,19 @@
 import './theme-manager.js';
 import {startPersonaOrganizer,syncPersonaOrganizer,stopPersonaOrganizer} from './persona-organizer.js';
 import {openFontManager,startFontManager,stopFontManager} from './font-manager.js';
+import {startBackgroundMonitor,stopBackgroundMonitor} from './background-monitor.js';
 
 const KEY='stqqMobileUI';
 let observer, frame=0;
 const DEFAULT_MOTTO='世界无限，此爱不变';
-const defaults={home:true,persona:true,globalWrap:true,motto:DEFAULT_MOTTO};
+const defaults={home:true,persona:true,globalWrap:true,backgroundMonitor:true,motto:DEFAULT_MOTTO};
 let settings={...defaults};
 const expanded=new Map();
 const showAllLists=new WeakMap();
 const DEFAULT_VISIBLE_GROUPS=5;
 const panels=new WeakMap();
+let backgroundStatus={level:'neutral',title:'后台监控正在初始化',detail:'监控仅用于观察状态，不能阻止浏览器或系统冻结。',generating:false};
+function renderBackgroundStatus(data=backgroundStatus){backgroundStatus=data;const box=document.getElementById('stqq-bg-status');if(!box)return;box.dataset.level=data.level||'neutral';box.replaceChildren(el('strong','stqq-bg-title',data.title||'状态未知'),el('small','stqq-bg-detail',data.detail||''));if(data.generating)box.append(el('span','stqq-bg-badge','生成中'));}
 function context(){return window.SillyTavern?.getContext?.();}
 function apply(){document.documentElement.classList.toggle('stqq-ext',settings.globalWrap);document.documentElement.classList.toggle('stqq-home',settings.home);document.documentElement.classList.toggle('stqq-global-wrap',settings.globalWrap);document.documentElement.classList.toggle('stqq-regex-wrap',settings.globalWrap);document.documentElement.classList.toggle('stqq-world-wrap',settings.globalWrap);if(!(settings.globalWrap))clearWorldTitles();}
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
@@ -25,6 +28,10 @@ function settingsPanel(){
    const row=el('label','checkbox_label'),input=el('input');input.type='checkbox';input.checked=settings[key];row.append(input,document.createTextNode(label));body.append(row);
    input.addEventListener('change',()=>{settings[key]=input.checked;apply();const ctx=context();if(ctx?.extensionSettings){ctx.extensionSettings[KEY]={...settings};ctx.saveSettingsDebounced?.();}schedule();});
  }
+ const bgBox=el('div','stqq-bg-protection');
+ const bgToggle=el('label','checkbox_label');const bgInput=el('input');bgInput.type='checkbox';bgInput.checked=settings.backgroundMonitor!==false;bgToggle.append(bgInput,document.createTextNode('后台生成保护（状态监控）'));
+ bgInput.addEventListener('change',()=>{settings.backgroundMonitor=bgInput.checked;const ctx=context();if(ctx?.extensionSettings){ctx.extensionSettings[KEY]={...settings};ctx.saveSettingsDebounced?.();}startBackgroundMonitor(settings.backgroundMonitor,context(),renderBackgroundStatus);});
+ const bgStatus=el('div','stqq-bg-status');bgStatus.id='stqq-bg-status';bgBox.append(bgToggle,bgStatus);body.append(bgBox);renderBackgroundStatus();
  const mottoRow=el('div','stqq-motto-row');
  const mottoLabel=el('label','','主页文案');mottoLabel.htmlFor='stqq-motto-input';
  const mottoInput=el('input','text_pole');mottoInput.id='stqq-motto-input';mottoInput.type='text';mottoInput.maxLength=120;mottoInput.placeholder='留空则不显示文案';mottoInput.value=typeof settings.motto==='string'?settings.motto:DEFAULT_MOTTO;
@@ -276,7 +283,7 @@ function start(){
  document.addEventListener('input',worldInput);
  window.addEventListener('resize',queueWorldTitles);
  document.fonts?.addEventListener?.('loadingdone',queueWorldTitles);
- startFontManager();void startPersonaOrganizer(settings.persona);
+ startFontManager();void startPersonaOrganizer(settings.persona);startBackgroundMonitor(settings.backgroundMonitor!==false,context(),renderBackgroundStatus);
  observer=new MutationObserver(onMutations);
  observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class'],characterData:true});
  const c=context();
@@ -287,6 +294,6 @@ function start(){
  }
  schedule();
 }
-export function onDisable(){for(const fn of eventCleanup)fn();eventCleanup=[];jobs.clear();document.removeEventListener('input',worldInput);window.removeEventListener('resize',queueWorldTitles);document.fonts?.removeEventListener?.('loadingdone',queueWorldTitles);clearWorldTitles();document.getElementById('stqq-persona-lore-link')?.remove();document.getElementById('persona_controls')?.classList.remove('stqq-compact-persona-controls');stopPersonaOrganizer();stopFontManager();observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home','stqq-regex-wrap','stqq-world-wrap','stqq-global-wrap');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-bg-hidden').forEach(n=>n.classList.remove('stqq-bg-hidden'));document.querySelectorAll('#stqq-native-bg,#stqq-bg-back').forEach(n=>n.remove());document.querySelectorAll('.stqq-message-words,#stqq-chat-words,.stqq-theme-shortcut').forEach(n=>n.remove());}
+export function onDisable(){for(const fn of eventCleanup)fn();eventCleanup=[];jobs.clear();document.removeEventListener('input',worldInput);window.removeEventListener('resize',queueWorldTitles);document.fonts?.removeEventListener?.('loadingdone',queueWorldTitles);clearWorldTitles();document.getElementById('stqq-persona-lore-link')?.remove();document.getElementById('persona_controls')?.classList.remove('stqq-compact-persona-controls');stopPersonaOrganizer();stopFontManager();stopBackgroundMonitor();observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home','stqq-regex-wrap','stqq-world-wrap','stqq-global-wrap');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-bg-hidden').forEach(n=>n.classList.remove('stqq-bg-hidden'));document.querySelectorAll('#stqq-native-bg,#stqq-bg-back').forEach(n=>n.remove());document.querySelectorAll('.stqq-message-words,#stqq-chat-words,.stqq-theme-shortcut').forEach(n=>n.remove());}
 export function onEnable(){start();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
