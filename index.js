@@ -24,7 +24,8 @@ function render503RetryStatus(data=retry503Status){
   recovered:'503 重试成功，服务器已恢复响应。',
   failed:'已达到 503 重试上限，已将最后一次错误交还酒馆处理。',
   aborted:'重试等待已取消。',
-  idle:'仅对酒馆文本生成请求生效：503 时最多重试 3 次，间隔递增并遵循 Retry-After。'
+  idle:'仅对酒馆文本生成请求生效：503 时最多重试 3 次，间隔递增并遵循 Retry-After。',
+  disabled:'503 自动重试已关闭。'
  };
  box.dataset.level=data.state==='retrying'?'warning':data.state==='recovered'?'success':data.state==='failed'||data.state==='aborted'?'warning':'neutral';
  box.textContent=messages[data.state]||messages.idle;
@@ -50,7 +51,7 @@ function settingsPanel(){
  bgInput.addEventListener('change',()=>{settings.backgroundMonitor=bgInput.checked;const ctx=context();if(ctx?.extensionSettings){ctx.extensionSettings[KEY]={...settings};ctx.saveSettingsDebounced?.();}startBackgroundMonitor(settings.backgroundMonitor,context(),renderBackgroundStatus);});
  const bgStatus=el('div','stqq-bg-status');bgStatus.id='stqq-bg-status';bgBox.append(bgToggle,bgStatus);
  const retryToggle=el('label','checkbox_label');const retryInput=el('input');retryInput.type='checkbox';retryInput.checked=settings.retry503!==false;retryToggle.append(retryInput,document.createTextNode('503 自动重试（文本生成请求）'));
- retryInput.addEventListener('change',()=>{settings.retry503=retryInput.checked;const ctx=context();if(ctx?.extensionSettings){ctx.extensionSettings[KEY]={...settings};ctx.saveSettingsDebounced?.();}start503Retry(settings.retry503,render503RetryStatus);render503RetryStatus({state:'idle'});});
+ retryInput.addEventListener('change',()=>{settings.retry503=retryInput.checked;const ctx=context();if(ctx?.extensionSettings){ctx.extensionSettings[KEY]={...settings};ctx.saveSettingsDebounced?.();}start503Retry(settings.retry503,render503RetryStatus);render503RetryStatus({state:settings.retry503?'idle':'disabled'});});
  const retryStatus=el('small','stqq-503-status');retryStatus.id='stqq-503-status';bgBox.append(retryToggle,retryStatus);body.append(bgBox);renderBackgroundStatus();render503RetryStatus();
  const mediaBox=el('div','stqq-bg-media');
  mediaBox.append(el('strong','','本地媒体保活（实验功能）'));
