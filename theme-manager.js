@@ -183,38 +183,6 @@
                     proxy.addEventListener('click', () => { shell.close(); source.click(); });
                     nativeButtonsContainer.append(proxy);
                 }
-                const advancedSection = document.createElement('details');
-                advancedSection.id = 'tm-advanced-formatting-section';
-                const advancedHeader = document.createElement('summary');
-                advancedHeader.textContent = '高级格式化设置';
-                const advancedHost = document.createElement('div');
-                advancedHost.className = 'stqq-advanced-host';
-                advancedSection.append(advancedHeader, advancedHost);
-                shell.append(advancedSection);
-                let nativeFormatting = null, placeholder = null, savedClass = '', savedStyle = null;
-                function restoreFormatting() {
-                    if (!nativeFormatting) return;
-                    if (placeholder?.parentNode) placeholder.replaceWith(nativeFormatting);
-                    nativeFormatting.className = savedClass;
-                    if (savedStyle === null) nativeFormatting.removeAttribute('style'); else nativeFormatting.setAttribute('style', savedStyle);
-                    nativeFormatting = null; placeholder = null;
-                }
-                function mountFormatting() {
-                    if (nativeFormatting) return;
-                    const node = document.getElementById('AdvancedFormatting');
-                    if (!node?.parentNode) { advancedHost.textContent = '当前酒馆版本未找到原生高级格式化面板。'; return; }
-                    nativeFormatting = node; savedClass = node.className; savedStyle = node.getAttribute('style');
-                    placeholder = document.createComment('stqq-native-formatting-position');
-                    node.before(placeholder);
-                    node.classList.remove('drawer-content','closedDrawer','openDrawer');
-                    node.classList.add('stqq-embedded-formatting');
-                    node.style.removeProperty('display');
-                    advancedHost.replaceChildren(node);
-                }
-                advancedSection.addEventListener('toggle', () => {
-                    if (advancedSection.open && shell.open) mountFormatting(); else restoreFormatting();
-                });
-                shell.addEventListener('close', () => { restoreFormatting(); advancedSection.open = false; });
                 shell.addEventListener('stqq-open-theme', () => {
                     if (!shell.open) shell.showModal();
                 });
