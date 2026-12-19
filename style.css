@@ -488,13 +488,6 @@ html.stqq-global-wrap :is(#rm_print_characters_block,#user_avatar_block) .ch_nam
 #stqq-settings .stqq-503-count-row label {font-size:.84em;}
 #stqq-settings #stqq-503-count {width:76px;min-width:64px;text-align:center;}
 #stqq-settings .stqq-settings-group .stqq-settings-actions {margin-top:2px;}
-#theme-manager-panel .tm-advanced-formatting-section {margin:14px 0 8px;padding:10px;border:1px solid var(--SmartThemeBorderColor);border-radius:10px;min-width:0;box-sizing:border-box;}
-#theme-manager-panel #advanced-formatting-button {display:block!important;width:100%;margin:0!important;}
-#theme-manager-panel #advanced-formatting-button > .drawer-toggle {display:flex;align-items:center;gap:9px;min-height:38px;padding:7px 9px;border-radius:7px;background:var(--SmartThemeBlurTintColor,rgba(127,127,127,.08));cursor:pointer;}
-#theme-manager-panel .tm-advanced-formatting-label {font-size:.9em;font-weight:600;line-height:1.35;}
-#theme-manager-panel #AdvancedFormatting {max-height:none;overflow:visible;}
-#theme-manager-panel #AdvancedFormatting .flex-container {min-width:0;}
-#theme-manager-panel #AdvancedFormatting textarea,#theme-manager-panel #AdvancedFormatting input,#theme-manager-panel #AdvancedFormatting select {max-width:100%;box-sizing:border-box;}
 
 /* v1.21.1: compact plain-text status, rendered after settings panel is mounted */
 #stqq-settings #stqq-bg-status,#stqq-settings #stqq-bg-media-status {
@@ -519,3 +512,17 @@ html.stqq-global-wrap :is(#rm_print_characters_block,#user_avatar_block) .ch_nam
 #stqq-settings .stqq-settings-group:not([open]) > .stqq-settings-group-content {display:none!important;}
 #stqq-settings .stqq-settings-group[open] > .stqq-settings-group-content {display:grid!important;}
 @media(prefers-reduced-motion:reduce){#stqq-settings .stqq-group-arrow{transition:none;}}
+
+/* v1.21.3: independent extension theme window, native toolbar untouched */
+#stqq-theme-dialog {position:fixed!important;inset:0!important;margin:auto!important;width:min(94vw,700px)!important;max-width:94vw!important;max-height:88dvh!important;height:auto!important;box-sizing:border-box!important;padding:12px!important;overflow:auto!important;background:var(--SmartThemeBlurTintColor,#fff)!important;color:var(--SmartThemeBodyColor,#333)!important;border:1px solid var(--SmartThemeBorderColor,#aaa)!important;border-radius:12px!important;}
+#stqq-theme-dialog::backdrop {background:rgba(0,0,0,.35);}
+#stqq-theme-dialog .stqq-theme-dialog-bar {display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;}
+#stqq-theme-dialog #theme-manager-panel {width:100%!important;min-width:0!important;box-sizing:border-box!important;}
+#stqq-theme-dialog #tm-advanced-formatting-section {margin-top:10px;border:1px solid var(--SmartThemeBorderColor);border-radius:8px;padding:8px;min-width:0;}
+#stqq-theme-dialog #tm-advanced-formatting-section > summary {cursor:pointer;padding:5px;}
+#stqq-theme-dialog #tm-advanced-formatting-section:not([open]) > .stqq-advanced-host {display:none!important;}
+#stqq-theme-dialog #AdvancedFormatting.stqq-embedded-formatting {display:block!important;position:static!important;inset:auto!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important;box-sizing:border-box!important;}
+#stqq-theme-dialog #AdvancedFormatting .flex-container {min-width:0;}
+#stqq-theme-dialog #AdvancedFormatting :is(input,textarea,select) {max-width:100%;box-sizing:border-box;}
+body:has(#main_api option[value="openai"]:checked) #stqq-theme-dialog #AdvancedFormatting [data-cc-null]{opacity:.5;filter:grayscale(.5);cursor:not-allowed;}
+body:has(#main_api option[value="openai"]:checked) #stqq-theme-dialog #advanced-formatting-cc-notice{display:flex;}
