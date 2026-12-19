@@ -354,3 +354,17 @@ html.stqq-home #chat .welcomePanel .welcomeHeaderVersionDisplay::after {white-sp
 #stqq-settings .stqq-motto-row>label {grid-column:1/-1;font-size:.9em;}
 #stqq-settings .stqq-motto-row>input {width:100%!important;min-width:0!important;box-sizing:border-box!important;margin:0!important;}
 #stqq-settings .stqq-motto-row>button {width:auto!important;min-width:0!important;height:auto!important;min-height:30px!important;padding:5px 8px!important;margin:0!important;white-space:nowrap!important;writing-mode:horizontal-tb!important;font-size:.8em!important;}
+
+/* v1.16.3: current persona toolbar, retain native action handlers */
+#persona-management-block .persona_management_current_persona:has(> #persona_controls.stqq-compact-persona-controls) > h4.standoutHeader:first-child {display:none!important;}
+#persona-management-block #persona_controls.stqq-compact-persona-controls > #your_name,
+#persona-management-block #persona_controls.stqq-compact-persona-controls > label[for="persona-management-dropdown"] {display:none!important;}
+#persona-management-block #persona_controls.stqq-compact-persona-controls {
+ display:block!important;width:100%!important;min-width:0!important;min-height:0!important;height:auto!important;padding:0!important;margin:5px 0 8px!important;
+}
+#persona-management-block #persona_controls.stqq-compact-persona-controls .persona_controls_buttons_block {
+ display:flex!important;flex-flow:row wrap!important;justify-content:center!important;align-items:center!important;gap:5px!important;width:100%!important;min-width:0!important;height:auto!important;margin:0!important;padding:0!important;
+}
+#persona-management-block #persona_controls.stqq-compact-persona-controls .persona_controls_buttons_block > .menu_button {
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 30px!important;width:30px!important;min-width:30px!important;max-width:30px!important;height:30px!important;min-height:30px!important;max-height:30px!important;margin:0!important;padding:3px!important;box-sizing:border-box!important;font-size:15px!important;line-height:1!important;border-radius:6px!important;
+}
