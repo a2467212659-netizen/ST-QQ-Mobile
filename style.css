@@ -406,3 +406,17 @@ html.stqq-regex-wrap :is(#saved_regex_scripts,#saved_scoped_scripts,#saved_prese
   padding:3px 5px!important;margin:0!important;
  }
 }
+
+/* v1.16.6: world book title auto wrap, native editor remains editable. */
+html.stqq-world-wrap #world_popup_entries_list .WIEntryTitleAndStatus {min-width:0!important;align-items:center!important;max-width:100%!important;}
+html.stqq-world-wrap #world_popup_entries_list .WIEntryTitleAndStatus > .flex-container {flex:1 1 0!important;min-width:0!important;}
+html.stqq-world-wrap #world_popup_entries_list textarea[name="comment"] {
+ display:block!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;
+ max-width:100%!important;min-height:28px!important;max-height:none!important;
+ white-space:pre-wrap!important;overflow-wrap:anywhere!important;word-break:normal!important;
+ text-overflow:clip!important;overflow:hidden!important;resize:none!important;line-height:1.4!important;
+}
+html.stqq-world-wrap #world_popup_entries_list .WIEntryTitleAndStatus > select[name="entryStateSelector"]{flex:0 0 auto!important;align-self:center!important;}
+@supports (field-sizing:content){
+ html.stqq-world-wrap #world_popup_entries_list textarea[name="comment"] {field-sizing:content;}
+}
