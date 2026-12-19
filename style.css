@@ -420,3 +420,36 @@ html.stqq-world-wrap #world_popup_entries_list .WIEntryTitleAndStatus > select[n
 @supports (field-sizing:content){
  html.stqq-world-wrap #world_popup_entries_list textarea[name="comment"] {field-sizing:content;}
 }
+
+/* v1.16.8: global name wrapping, restricted to list labels and known helper rows. */
+html.stqq-global-wrap [data-type="script"][data-script-id]:has(> .TH-handle),
+html.stqq-global-wrap [data-type="folder"][data-folder-id] > div:has(> .TH-handle) {
+ align-items:center!important;min-width:0!important;max-width:100%!important;height:auto!important;
+ gap:4px!important;box-sizing:border-box!important;flex-wrap:wrap!important;
+}
+html.stqq-global-wrap [data-type="script"][data-script-id] > .grow.overflow-hidden,
+html.stqq-global-wrap [data-type="folder"][data-folder-id] > div > .grow.overflow-hidden {
+ flex:1 1 65px!important;width:auto!important;min-width:0!important;max-width:100%!important;
+ white-space:normal!important;text-overflow:clip!important;overflow:visible!important;
+ overflow-wrap:anywhere!important;word-break:normal!important;line-height:1.35!important;
+ height:auto!important;max-height:none!important;-webkit-line-clamp:unset!important;
+}
+html.stqq-global-wrap [data-type="script"][data-script-id] > .grow.overflow-hidden :is(span,mark),
+html.stqq-global-wrap [data-type="folder"][data-folder-id] > div > .grow.overflow-hidden :is(span,mark) {
+ white-space:normal!important;overflow-wrap:anywhere!important;text-overflow:clip!important;
+}
+html.stqq-global-wrap [data-type="script"][data-script-id] > .TH-handle,
+html.stqq-global-wrap [data-type="folder"][data-folder-id] > div > :is(.TH-handle,i) {flex:0 0 auto!important;}
+html.stqq-global-wrap [data-type="script"][data-script-id] > .flex.flex-nowrap,
+html.stqq-global-wrap [data-type="folder"][data-folder-id] > div > .flex.shrink-0 {
+ flex:0 0 auto!important;max-width:100%!important;flex-wrap:wrap!important;gap:3px!important;
+ justify-content:flex-end!important;align-items:center!important;
+}
+html.stqq-global-wrap :is(#extensions_settings,#extensions_settings2,#rm_print_characters_block,#user_avatar_block,#world_popup_entries_list) :is(.truncate,.text-ellipsis,.text-overflow-ellipsis):not(:is(input,textarea,select,button,option,pre,code,.menu_button,.ch_description,[class*="fa-"],[class*="icon"])):not(:has(input,textarea,select,button,.menu_button)) {
+ min-width:0!important;white-space:normal!important;text-overflow:clip!important;
+ overflow-wrap:anywhere!important;overflow:visible!important;height:auto!important;max-height:none!important;-webkit-line-clamp:unset!important;
+}
+html.stqq-global-wrap :is(#rm_print_characters_block,#user_avatar_block) .ch_name {
+ white-space:normal!important;text-wrap:wrap!important;overflow-wrap:anywhere!important;
+ text-overflow:clip!important;height:auto!important;max-height:none!important;
+}
