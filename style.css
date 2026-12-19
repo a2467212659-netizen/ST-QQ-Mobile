@@ -284,3 +284,9 @@ html:is(.stqq-font-chat,.stqq-font-global) #stqq-font-dialog .stqq-font-preview{
 @media(max-width:320px){
  #stqq-settings .stqq-settings-actions{grid-template-columns:minmax(0,1fr)!important;}
 }
+
+/* v1.16.0: persona organizer, native list and pagination remain intact */
+#stqq-persona-filter {display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;box-sizing:border-box;width:100%;padding:7px 9px;margin:0 0 8px;border:1px solid var(--SmartThemeBorderColor,currentColor);border-radius:8px;color:var(--SmartThemeBodyColor);font-size:.85em;}
+#stqq-persona-filter > span {flex:1 1 0;min-width:0;overflow-wrap:anywhere;}
+#stqq-persona-filter > button.menu_button {display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;min-width:0!important;height:auto!important;min-height:28px!important;padding:4px 8px!important;margin:0!important;white-space:nowrap!important;writing-mode:horizontal-tb!important;font-size:inherit!important;}
+#stqq-persona-filter > button[hidden] {display:none!important;}
