@@ -5,14 +5,14 @@ import {openFontManager,startFontManager,stopFontManager} from './font-manager.j
 const KEY='stqqMobileUI';
 let observer, frame=0;
 const DEFAULT_MOTTO='世界无限，此爱不变';
-const defaults={ext:true,home:true,persona:true,regexWrap:true,motto:DEFAULT_MOTTO};
+const defaults={ext:true,home:true,persona:true,regexWrap:true,worldWrap:true,motto:DEFAULT_MOTTO};
 let settings={...defaults};
 const expanded=new Map();
 const showAllLists=new WeakMap();
 const DEFAULT_VISIBLE_GROUPS=5;
 const panels=new WeakMap();
 function context(){return window.SillyTavern?.getContext?.();}
-function apply(){document.documentElement.classList.toggle('stqq-ext',settings.ext);document.documentElement.classList.toggle('stqq-home',settings.home);document.documentElement.classList.toggle('stqq-regex-wrap',settings.regexWrap);}
+function apply(){document.documentElement.classList.toggle('stqq-ext',settings.ext);document.documentElement.classList.toggle('stqq-home',settings.home);document.documentElement.classList.toggle('stqq-regex-wrap',settings.regexWrap);document.documentElement.classList.toggle('stqq-world-wrap',settings.worldWrap);if(!settings.worldWrap)clearWorldTitles();}
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function settingsPanel(){
  const host=document.querySelector('#extensions_settings2, #extensions_settings');
@@ -21,7 +21,7 @@ function settingsPanel(){
  const toggle=el('div','inline-drawer-toggle inline-drawer-header');
  toggle.append(el('b','', '酒馆轻装'),el('div','inline-drawer-icon fa-solid fa-circle-chevron-down down'));
  const body=el('div','inline-drawer-content');body.style.display='none';
- for(const [key,label] of [['ext','完整显示扩展名称'],['home','QQ风格最近聊天'],['persona','User 人设整理（仅当前 Char 绑定）'],['regexWrap','完整显示正则名称（自动换行）']]){
+ for(const [key,label] of [['ext','完整显示扩展名称'],['home','QQ风格最近聊天'],['persona','User 人设整理（仅当前 Char 绑定）'],['regexWrap','完整显示正则名称（自动换行）'],['worldWrap','完整显示世界书标题（自动换行）']]){
    const row=el('label','checkbox_label'),input=el('input');input.type='checkbox';input.checked=settings[key];row.append(input,document.createTextNode(label));body.append(row);
    input.addEventListener('change',()=>{settings[key]=input.checked;apply();const ctx=context();if(ctx?.extensionSettings){ctx.extensionSettings[KEY]={...settings};ctx.saveSettingsDebounced?.();}schedule();});
  }
@@ -199,9 +199,33 @@ function syncPersonaControls(){
   const lore=block.querySelector('#persona_lore_button');if(lore)lore.after(link);else block.append(link);
  }
 }
-function scan(){frame=0;settingsPanel();syncPersonaControls();syncMotto();syncPersonaOrganizer(settings.persona);syncBackgroundEntry();document.querySelectorAll('#chat .welcomePanel .welcomeHeaderVersionDisplay').forEach(node=>{const match=node.textContent.match(/SillyTavern\s+v?\d+(?:\.\d+)+(?:-[\w.]+)?/i);if(match&&node.dataset.stqqVersion!==match[0])node.dataset.stqqVersion=match[0];});document.querySelectorAll('#chat .welcomePanel .recentChatList').forEach(groupList);}
+const WORLD_TITLE='#world_popup_entries_list textarea[name="comment"]';
+const worldHeights=new Map();
+let worldResize=null,worldFrame=0;
+function fitWorldTitle(n){
+ if(!settings.worldWrap||!n.isConnected||!n.getClientRects().length||n.clientWidth===0)return;
+ if(!worldHeights.has(n))worldHeights.set(n,[n.style.getPropertyValue('height'),n.style.getPropertyPriority('height')]);
+ const old=n.style.getPropertyValue('height');
+ n.style.setProperty('height','0px','important');
+ const css=getComputedStyle(n),border=parseFloat(css.borderTopWidth||0)+parseFloat(css.borderBottomWidth||0);
+ const h=Math.ceil(n.scrollHeight+border);
+ n.style.setProperty('height',Math.max(28,h)+'px','important');
+}
+function syncWorldTitles(){
+ if(!settings.worldWrap)return;
+ for(const n of worldHeights.keys())if(!n.isConnected){worldResize?.unobserve(n);worldHeights.delete(n);}
+ if(!worldResize&&typeof ResizeObserver==='function'){
+  const widths=new WeakMap();
+  worldResize=new ResizeObserver(entries=>{for(const e of entries){const w=e.contentRect.width;if(widths.get(e.target)!==w){widths.set(e.target,w);queueWorldTitles();}}});
+ }
+ for(const n of document.querySelectorAll(WORLD_TITLE)){if(!worldHeights.has(n)){worldResize?.observe(n);fitWorldTitle(n);}}
+}
+function queueWorldTitles(){if(!settings.worldWrap||worldFrame)return;worldFrame=requestAnimationFrame(()=>{worldFrame=0;syncWorldTitles();for(const n of worldHeights.keys())fitWorldTitle(n);});}
+function worldInput(e){if(e.target?.matches?.(WORLD_TITLE))queueWorldTitles();}
+function clearWorldTitles(){if(worldFrame)cancelAnimationFrame(worldFrame);worldFrame=0;worldResize?.disconnect();worldResize=null;for(const [n,[v,p]] of worldHeights){if(v)n.style.setProperty('height',v,p);else n.style.removeProperty('height');}worldHeights.clear();}
+function scan(){frame=0;settingsPanel();syncWorldTitles();syncPersonaControls();syncMotto();syncPersonaOrganizer(settings.persona);syncBackgroundEntry();document.querySelectorAll('#chat .welcomePanel .welcomeHeaderVersionDisplay').forEach(node=>{const match=node.textContent.match(/SillyTavern\s+v?\d+(?:\.\d+)+(?:-[\w.]+)?/i);if(match&&node.dataset.stqqVersion!==match[0])node.dataset.stqqVersion=match[0];});document.querySelectorAll('#chat .welcomePanel .recentChatList').forEach(groupList);}
 function schedule(){if(!frame)frame=requestAnimationFrame(scan);}
-function start(){if(observer)return;settings={...defaults,...context()?.extensionSettings?.[KEY]};delete settings.words;apply();startFontManager();void startPersonaOrganizer(settings.persona);observer=new MutationObserver(schedule);observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class'],characterData:true});schedule();}
-export function onDisable(){document.getElementById('stqq-persona-lore-link')?.remove();document.getElementById('persona_controls')?.classList.remove('stqq-compact-persona-controls');stopPersonaOrganizer();stopFontManager();observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home','stqq-regex-wrap');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-bg-hidden').forEach(n=>n.classList.remove('stqq-bg-hidden'));document.querySelectorAll('#stqq-native-bg,#stqq-bg-back').forEach(n=>n.remove());document.querySelectorAll('.stqq-message-words,#stqq-chat-words,.stqq-theme-shortcut').forEach(n=>n.remove());}
+function start(){if(observer)return;settings={...defaults,...context()?.extensionSettings?.[KEY]};delete settings.words;apply();document.addEventListener('input',worldInput);window.addEventListener('resize',queueWorldTitles);document.fonts?.addEventListener?.('loadingdone',queueWorldTitles);startFontManager();void startPersonaOrganizer(settings.persona);observer=new MutationObserver(schedule);observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class'],characterData:true});schedule();}
+export function onDisable(){document.removeEventListener('input',worldInput);window.removeEventListener('resize',queueWorldTitles);document.fonts?.removeEventListener?.('loadingdone',queueWorldTitles);clearWorldTitles();document.getElementById('stqq-persona-lore-link')?.remove();document.getElementById('persona_controls')?.classList.remove('stqq-compact-persona-controls');stopPersonaOrganizer();stopFontManager();observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home','stqq-regex-wrap','stqq-world-wrap');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-bg-hidden').forEach(n=>n.classList.remove('stqq-bg-hidden'));document.querySelectorAll('#stqq-native-bg,#stqq-bg-back').forEach(n=>n.remove());document.querySelectorAll('.stqq-message-words,#stqq-chat-words,.stqq-theme-shortcut').forEach(n=>n.remove());}
 export function onEnable(){start();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
