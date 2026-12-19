@@ -4,7 +4,8 @@ import {openFontManager,startFontManager,stopFontManager} from './font-manager.j
 
 const KEY='stqqMobileUI';
 let observer, frame=0;
-const defaults={ext:true,home:true,persona:true};
+const DEFAULT_MOTTO='世界无限，此爱不变';
+const defaults={ext:true,home:true,persona:true,motto:DEFAULT_MOTTO};
 let settings={...defaults};
 const expanded=new Map();
 const showAllLists=new WeakMap();
@@ -24,6 +25,14 @@ function settingsPanel(){
    const row=el('label','checkbox_label'),input=el('input');input.type='checkbox';input.checked=settings[key];row.append(input,document.createTextNode(label));body.append(row);
    input.addEventListener('change',()=>{settings[key]=input.checked;apply();const ctx=context();if(ctx?.extensionSettings){ctx.extensionSettings[KEY]={...settings};ctx.saveSettingsDebounced?.();}schedule();});
  }
+ const mottoRow=el('div','stqq-motto-row');
+ const mottoLabel=el('label','','主页文案');mottoLabel.htmlFor='stqq-motto-input';
+ const mottoInput=el('input','text_pole');mottoInput.id='stqq-motto-input';mottoInput.type='text';mottoInput.maxLength=120;mottoInput.placeholder='留空则不显示文案';mottoInput.value=typeof settings.motto==='string'?settings.motto:DEFAULT_MOTTO;
+ const mottoReset=el('button','menu_button','恢复默认');mottoReset.type='button';
+ function updateMotto(value){settings.motto=value.slice(0,120);const c=context();if(c?.extensionSettings){c.extensionSettings[KEY]={...settings};c.saveSettingsDebounced?.();}syncMotto();}
+ mottoInput.addEventListener('input',()=>updateMotto(mottoInput.value));
+ mottoReset.addEventListener('click',()=>{mottoInput.value=DEFAULT_MOTTO;updateMotto(DEFAULT_MOTTO);});
+ mottoRow.append(mottoLabel,mottoInput,mottoReset);body.append(mottoRow);
  const actions=el('div','stqq-settings-actions');
  const theme=el('button','menu_button stqq-open-theme');theme.type='button';theme.append(el('i','fa-solid fa-palette'),el('span','stqq-open-theme-label','美化管理'));theme.addEventListener('click',openThemeManager);actions.append(theme);const fonts=el('button','menu_button stqq-open-theme');fonts.type='button';fonts.append(el('i','fa-solid fa-font'),el('span','stqq-open-theme-label','字体管理'));fonts.addEventListener('click',openFontManager);actions.append(fonts);body.append(actions);
  const credit=el('small','stqq-theme-credit','内置美化管理助手 · 原作者 inkfoxxxx');body.append(credit);
@@ -175,7 +184,8 @@ function groupList(list){
  }
  list.insertBefore(wrapper,more||null);list.classList.add('stqq-grouped');panels.set(list,{wrapper,signature,items:all});
 }
-function scan(){frame=0;settingsPanel();syncPersonaOrganizer(settings.persona);syncBackgroundEntry();document.querySelectorAll('#chat .welcomePanel .welcomeHeaderVersionDisplay').forEach(node=>{const match=node.textContent.match(/SillyTavern\s+v?\d+(?:\.\d+)+(?:-[\w.]+)?/i);if(match&&node.dataset.stqqVersion!==match[0])node.dataset.stqqVersion=match[0];});document.querySelectorAll('#chat .welcomePanel .recentChatList').forEach(groupList);}
+function syncMotto(){const value=typeof settings.motto==='string'?settings.motto:DEFAULT_MOTTO;document.querySelectorAll('#chat .welcomePanel .welcomeHeaderVersionDisplay').forEach(node=>{if(node.dataset.stqqMotto!==value)node.dataset.stqqMotto=value;});}
+function scan(){frame=0;settingsPanel();syncMotto();syncPersonaOrganizer(settings.persona);syncBackgroundEntry();document.querySelectorAll('#chat .welcomePanel .welcomeHeaderVersionDisplay').forEach(node=>{const match=node.textContent.match(/SillyTavern\s+v?\d+(?:\.\d+)+(?:-[\w.]+)?/i);if(match&&node.dataset.stqqVersion!==match[0])node.dataset.stqqVersion=match[0];});document.querySelectorAll('#chat .welcomePanel .recentChatList').forEach(groupList);}
 function schedule(){if(!frame)frame=requestAnimationFrame(scan);}
 function start(){if(observer)return;settings={...defaults,...context()?.extensionSettings?.[KEY]};delete settings.words;apply();startFontManager();void startPersonaOrganizer(settings.persona);observer=new MutationObserver(schedule);observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class'],characterData:true});schedule();}
 export function onDisable(){stopPersonaOrganizer();stopFontManager();observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-bg-hidden').forEach(n=>n.classList.remove('stqq-bg-hidden'));document.querySelectorAll('#stqq-native-bg,#stqq-bg-back').forEach(n=>n.remove());document.querySelectorAll('.stqq-message-words,#stqq-chat-words,.stqq-theme-shortcut').forEach(n=>n.remove());}
