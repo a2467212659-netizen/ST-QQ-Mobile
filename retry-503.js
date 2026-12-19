@@ -5,7 +5,9 @@ const GENERATION_PATHS=[
 ];
 const DEFAULT_MAX_RETRIES=5, MAX_ALLOWED_RETRIES=10, BASE_DELAY_MS=2000, MAX_DELAY_MS=60000;
 let maxRetries=DEFAULT_MAX_RETRIES;
-let enabled=true, installed=false, originalFetch=null, wrappedFetch=null, onStatus=()=>{};
+let enabled=true, originalFetch=null, wrappedFetch=null, onStatus=()=>{};
+let epoch=0;
+function report(data){try{onStatus(data);}catch{} if(data.state==='retrying')console.info('[显示优化] 503 自动重试 '+data.attempt+'/'+data.maxRetries+'，等待 '+Math.ceil(data.delay/1000)+' 秒');}
 function isReplayableBody(body){
  if(body==null||typeof body==='string'||body instanceof URLSearchParams||body instanceof Blob||body instanceof FormData||body instanceof ArrayBuffer)return true;
  return ArrayBuffer.isView(body);
@@ -17,7 +19,8 @@ function isTarget(input,init){
  const method=String(init?.method||(input instanceof Request?input.method:'GET')).toUpperCase();
  if(method!=='POST')return false;
  const url=getUrl(input);if(!url||url.origin!==location.origin)return false;
- return GENERATION_PATHS.some(re=>re.test(url.pathname));
+ const path=url.pathname.replace(/\/$/,'');
+ return GENERATION_PATHS.some(re=>re.test(path)||re.test(path.slice(path.indexOf('/api/'))));
 }
 function retryAfterMs(response){
  const value=response.headers?.get?.('Retry-After');if(!value)return null;
@@ -58,37 +61,60 @@ function retryDelay(attempt,response){
  const exponential=Math.min(MAX_DELAY_MS,BASE_DELAY_MS*(2**(attempt-1)));
  return Math.round(exponential*(0.9+Math.random()*0.2));
 }
-async function callFetch(args){return Array.isArray(args)?Reflect.apply(originalFetch,window,args):Reflect.apply(originalFetch,window,[args]);}
-async function requestWithRetry(input,init){
- if(!enabled||!isTarget(input,init)||!makeRetryable(input,init))return Reflect.apply(originalFetch,window,[input,init]);
- const signal=getSignal(input,init);
- const retryLimit=maxRetries;
+async function is503(response){
+ if(response.status===503)return true;
+ // Some reverse proxies translate upstream errors into a different HTTP failure code.
+ // Inspect only failed responses, never successful streams.
+ if(![500,502,504].includes(response.status))return false;
+ try{
+  const len=Number(response.headers?.get('content-length')||0);if(len>65536)return false;
+  const clone=response.clone(),reader=clone.body?.getReader();if(!reader)return false;
+  let size=0,raw='';const decoder=new TextDecoder();
+  try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>65536)return false;raw+=decoder.decode(value,{stream:true});}raw+=decoder.decode();}finally{void reader.cancel().catch(()=>{});}
+  const data=JSON.parse(raw),err=data?.error??data?.detail?.error;
+  if(!err)return false;
+  const msg=typeof err==='string'?err:String(err.message||'');
+  return Number(err.status??err.status_code??err.code)===503||/^(?:503\b|service unavailable\b)/i.test(msg);
+ }catch{return false;}
+}
+async function requestWithRetry(delegate,input,init){
+ const call=(i,o)=>Reflect.apply(delegate,window,[i,o]);
+ if(!enabled||!isTarget(input,init)||!makeRetryable(input,init))return call(input,init);
+ const signal=getSignal(input,init),retryLimit=maxRetries,runEpoch=epoch;
  for(let attempt=1;attempt<=retryLimit+1;attempt++){
-  if(signal?.aborted)throw new DOMException('The operation was aborted','AbortError');
-  const response=await callFetch(makeAttempt(input,init));
-  if(response.status!==503){
-   if(attempt>1)onStatus({state:'recovered',attempt:attempt-1,status:response.status});
+  if(signal?.aborted||!enabled||runEpoch!==epoch)throw new DOMException('The operation was aborted','AbortError');
+  const args=makeAttempt(input,init);
+  const response=Array.isArray(args)?await call(...args):await call(args);
+  const retryable=await is503(response);
+  if(!retryable){
+   if(attempt>1)report({state:response.ok?'recovered':'failed',attempt:attempt-1,maxRetries:retryLimit,status:response.status});
    return response;
   }
-  if(attempt>retryLimit){onStatus({state:'failed',attempt:retryLimit,status:503});return response;}
+  if(attempt>retryLimit||!enabled||runEpoch!==epoch){report({state:'failed',attempt:attempt-1,maxRetries:retryLimit,status:response.status});return response;}
   const delay=retryDelay(attempt,response);
-  try{await response.body?.cancel();}catch{}
-  onStatus({state:'retrying',attempt,maxRetries:retryLimit,delay,status:503});
-  try{await wait(delay,signal);}catch(error){onStatus({state:'aborted',attempt,status:503});throw error;}
+  try{void response.body?.cancel()?.catch(()=>{});}catch{}
+  report({state:'retrying',attempt,maxRetries:retryLimit,delay,status:503});
+  try{await wait(delay,signal);}catch(error){report({state:'aborted',attempt,status:503});throw error;}
  }
- throw new Error('503 retry loop ended unexpectedly');
+}
+export function ensure503Retry(){
+ if(!enabled||window.fetch===wrappedFetch)return;
+ const delegate=window.fetch;
+ const wrapper=function(input,init){
+  // A displaced wrapper only delegates; it must not retry a second time.
+  if(wrapper!==wrappedFetch)return Reflect.apply(delegate,window,[input,init]);
+  return requestWithRetry(delegate,input,init);
+ };
+ originalFetch=delegate;wrappedFetch=wrapper;window.fetch=wrapper;
 }
 export function start503Retry(value=true,callback=()=>{},retryCount=DEFAULT_MAX_RETRIES){
+ if(enabled&&!value)epoch++;
  enabled=!!value;onStatus=callback;
  maxRetries=Math.max(1,Math.min(MAX_ALLOWED_RETRIES,Math.round(Number(retryCount)||DEFAULT_MAX_RETRIES)));
- if(installed)return;
- originalFetch=window.fetch;
- wrappedFetch=function(input,init){return requestWithRetry(input,init);};
- window.fetch=wrappedFetch;installed=true;
+ ensure503Retry();
 }
 export function stop503Retry(){
- enabled=false;onStatus=()=>{};
- if(installed&&window.fetch===wrappedFetch){window.fetch=originalFetch;installed=false;originalFetch=null;wrappedFetch=null;}
- // If another extension wrapped our fetch after installation, leave this now-disabled
- // wrapper in that chain so its delegate remains valid and can be re-enabled later.
+ enabled=false;epoch++;onStatus=()=>{};
+ if(window.fetch===wrappedFetch)window.fetch=originalFetch;
+ wrappedFetch=null;originalFetch=null;
 }
