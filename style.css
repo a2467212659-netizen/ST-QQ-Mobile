@@ -290,3 +290,58 @@ html:is(.stqq-font-chat,.stqq-font-global) #stqq-font-dialog .stqq-font-preview{
 #stqq-persona-filter > span {flex:1 1 0;min-width:0;overflow-wrap:anywhere;}
 #stqq-persona-filter > button.menu_button {display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;min-width:0!important;height:auto!important;min-height:28px!important;padding:4px 8px!important;margin:0!important;white-space:nowrap!important;writing-mode:horizontal-tb!important;font-size:inherit!important;}
 #stqq-persona-filter > button[hidden] {display:none!important;}
+
+/* v1.16.1: compact persona binding indicators; preserve native visibility and colors. */
+#persona-management-block #user_avatar_block .avatar-container {
+ align-items:center!important;gap:8px!important;padding:7px 6px!important;margin:0!important;
+ box-sizing:border-box!important;min-width:0!important;
+}
+#persona-management-block #user_avatar_block {gap:6px!important;}
+#persona-management-block #user_avatar_block .avatar-container > .character_select_container {
+ display:flex!important;flex:1 1 0!important;flex-direction:column!important;align-items:stretch!important;
+ width:auto!important;min-width:0!important;gap:4px!important;padding:0!important;
+}
+#persona-management-block #user_avatar_block .avatar-container .character_name_block {
+ min-width:0!important;margin:0!important;line-height:1.3!important;
+}
+#persona-management-block #user_avatar_block .avatar-container .ch_description {
+ margin:0!important;line-height:1.35!important;min-width:0!important;max-width:100%!important;
+ overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+}
+#persona-management-block #user_avatar_block .avatar_container_states {
+ display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+ align-items:center!important;justify-content:flex-end!important;align-self:flex-end!important;
+ gap:4px!important;width:auto!important;min-width:0!important;min-height:0!important;
+ height:auto!important;margin:0!important;padding:0!important;
+}
+#persona-management-block #user_avatar_block .avatar_container_states .avatar_state.menu_button {
+ flex:0 0 auto!important;width:36px!important;min-width:36px!important;max-width:36px!important;
+ height:24px!important;min-height:24px!important;max-height:24px!important;
+ padding:2px 3px!important;margin:0!important;gap:2px!important;
+ box-sizing:border-box!important;align-items:center!important;justify-content:center!important;
+ flex-direction:row!important;border-radius:5px!important;line-height:1!important;
+ font-size:11px!important;box-shadow:none!important;
+}
+#persona-management-block #user_avatar_block .avatar_container_states .avatar_state .icon {
+ font-size:11px!important;line-height:1!important;width:auto!important;min-width:0!important;
+ margin:0!important;padding:0!important;flex:0 0 auto!important;
+}
+#persona-management-block #user_avatar_block .avatar_container_states .avatar_state .label_icon {
+ display:inline-block!important;opacity:1!important;max-width:none!important;transition:none!important;
+}
+#persona-management-block #user_avatar_block .avatar_container_states .avatar_state .label {
+ display:none!important;
+}
+#persona-management-block #user_avatar_block .avatar-container:not(.locked_to_chat) .locked_to_chat_label,
+#persona-management-block #user_avatar_block .avatar-container:not(.locked_to_character) .locked_to_character_label {
+ display:none!important;
+}
+#persona-management-block #user_avatar_block .avatar-container.locked_to_chat .locked_to_chat_label,
+#persona-management-block #user_avatar_block .avatar-container.locked_to_character .locked_to_character_label {
+ display:inline-flex!important;
+}
+#persona-management-block #user_avatar_block .avatar-container:not(.locked_to_chat):not(.locked_to_character) .avatar_container_states {
+ display:none!important;
+}
+#stqq-persona-filter {padding:5px 8px;margin-bottom:6px;gap:6px;}
+#stqq-persona-filter > button.menu_button {min-height:26px!important;padding:3px 7px!important;}
