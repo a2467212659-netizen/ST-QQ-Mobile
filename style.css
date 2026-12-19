@@ -526,3 +526,28 @@ html.stqq-global-wrap :is(#rm_print_characters_block,#user_avatar_block) .ch_nam
 #stqq-settings .stqq-settings-actions > button {width:100%!important;min-width:0!important;height:auto!important;min-height:32px!important;white-space:normal!important;line-height:1.3!important;}
 #stqq-settings .stqq-open-theme-label {min-width:0;overflow-wrap:anywhere;}
 .stqq-native-back {flex:0 0 auto!important;min-width:28px!important;min-height:28px!important;}
+
+/* v1.21.6: compact mobile theme manager controls; scoped to extension dialog */
+#stqq-theme-dialog {overflow-x:hidden!important;padding:10px!important;}
+#stqq-theme-dialog .stqq-theme-dialog-bar {gap:8px!important;min-width:0!important;margin:0 0 8px!important;}
+#stqq-theme-dialog .stqq-theme-dialog-bar > strong {flex:1 1 auto!important;min-width:0!important;font-size:1em!important;}
+#stqq-theme-dialog #theme-manager-header {display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:6px!important;padding:4px 0!important;}
+#stqq-theme-dialog #theme-manager-header h4 {grid-column:1;grid-row:1;min-width:0!important;font-size:.92em!important;}
+#stqq-theme-dialog #theme-manager-toggle-icon {grid-column:2;grid-row:1;justify-self:end;}
+#stqq-theme-dialog #native-buttons-container {grid-column:1/-1;grid-row:2;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:5px!important;margin:0!important;min-width:0!important;width:100%!important;}
+#stqq-theme-dialog :is(.stqq-theme-dialog-bar,#native-buttons-container,.tm-button-row,#batch-actions-bar,#background-actions-bar) > button {
+ writing-mode:horizontal-tb!important;text-orientation:mixed!important;white-space:nowrap!important;word-break:keep-all!important;overflow-wrap:normal!important;line-height:1.3!important;
+ width:auto!important;min-width:max-content!important;max-width:100%!important;height:auto!important;min-height:30px!important;padding:5px 8px!important;margin:0!important;box-sizing:border-box!important;font-size:.8em!important;
+}
+#stqq-theme-dialog .stqq-theme-dialog-bar > button,#stqq-theme-dialog #native-buttons-container > button {flex:0 0 auto!important;}
+#stqq-theme-dialog #theme-manager-content,#stqq-theme-dialog .theme-manager-actions,#stqq-theme-dialog .theme-content,#stqq-theme-dialog .theme-list {min-width:0!important;max-width:100%!important;box-sizing:border-box!important;}
+#stqq-theme-dialog .tm-button-row {display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:5px!important;min-width:0!important;margin:0 0 5px!important;}
+#stqq-theme-dialog .tm-button-row > button {flex:1 0 auto!important;}
+#stqq-theme-dialog .tm-button-row > #random-theme-btn {flex:0 0 auto!important;}
+#stqq-theme-dialog #theme-search-box {flex:1 1 90px!important;min-width:0!important;width:0!important;max-width:100%!important;min-height:30px!important;margin:0!important;font-size:.85em!important;}
+#stqq-theme-dialog #theme-manager-refresh-notice {padding:7px!important;margin:5px 0 8px!important;font-size:.76em!important;line-height:1.45!important;overflow-wrap:anywhere!important;text-align:left!important;}
+#stqq-theme-dialog .theme-category-title {padding:6px 4px!important;margin-bottom:3px!important;min-width:0!important;}
+#stqq-theme-dialog .theme-list > .theme-item {padding:6px!important;gap:4px!important;min-width:0!important;max-width:100%!important;flex-wrap:wrap!important;}
+#stqq-theme-dialog .theme-item-name {flex:1 1 130px!important;min-width:0!important;max-width:100%!important;padding:0!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;overflow:visible!important;line-height:1.4!important;font-size:.9em!important;}
+#stqq-theme-dialog .theme-item-buttons {gap:4px!important;margin-left:auto!important;max-width:100%!important;flex-wrap:wrap!important;}
+#stqq-theme-dialog .theme-item-buttons button {font-size:.85em!important;min-width:26px!important;min-height:26px!important;width:auto!important;height:auto!important;padding:2px!important;margin:0!important;opacity:.85!important;writing-mode:horizontal-tb!important;white-space:nowrap!important;}
