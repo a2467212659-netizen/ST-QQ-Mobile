@@ -5,14 +5,14 @@ import {openFontManager,startFontManager,stopFontManager} from './font-manager.j
 const KEY='stqqMobileUI';
 let observer, frame=0;
 const DEFAULT_MOTTO='世界无限，此爱不变';
-const defaults={ext:true,home:true,persona:true,regexWrap:true,worldWrap:true,globalWrap:true,motto:DEFAULT_MOTTO};
+const defaults={home:true,persona:true,globalWrap:true,motto:DEFAULT_MOTTO};
 let settings={...defaults};
 const expanded=new Map();
 const showAllLists=new WeakMap();
 const DEFAULT_VISIBLE_GROUPS=5;
 const panels=new WeakMap();
 function context(){return window.SillyTavern?.getContext?.();}
-function apply(){document.documentElement.classList.toggle('stqq-ext',settings.globalWrap||settings.ext);document.documentElement.classList.toggle('stqq-home',settings.home);document.documentElement.classList.toggle('stqq-global-wrap',settings.globalWrap);document.documentElement.classList.toggle('stqq-regex-wrap',settings.globalWrap||settings.regexWrap);document.documentElement.classList.toggle('stqq-world-wrap',settings.globalWrap||settings.worldWrap);if(!(settings.globalWrap||settings.worldWrap))clearWorldTitles();}
+function apply(){document.documentElement.classList.toggle('stqq-ext',settings.globalWrap);document.documentElement.classList.toggle('stqq-home',settings.home);document.documentElement.classList.toggle('stqq-global-wrap',settings.globalWrap);document.documentElement.classList.toggle('stqq-regex-wrap',settings.globalWrap);document.documentElement.classList.toggle('stqq-world-wrap',settings.globalWrap);if(!(settings.globalWrap))clearWorldTitles();}
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function settingsPanel(){
  const host=document.querySelector('#extensions_settings2, #extensions_settings');
@@ -21,7 +21,7 @@ function settingsPanel(){
  const toggle=el('div','inline-drawer-toggle inline-drawer-header');
  toggle.append(el('b','', '显示优化'),el('div','inline-drawer-icon fa-solid fa-circle-chevron-down down'));
  const body=el('div','inline-drawer-content');body.style.display='none';
- for(const [key,label] of [['ext','完整显示扩展名称'],['home','QQ风格最近聊天'],['persona','User 人设整理（仅当前 Char 绑定）'],['regexWrap','完整显示正则名称（自动换行）'],['worldWrap','完整显示世界书标题（自动换行）'],['globalWrap','全局名称自动换行']]){
+ for(const [key,label] of [['globalWrap','全局名称自动换行'],['home','QQ风格最近聊天'],['persona','User 人设整理（仅当前 Char 绑定）']]){
    const row=el('label','checkbox_label'),input=el('input');input.type='checkbox';input.checked=settings[key];row.append(input,document.createTextNode(label));body.append(row);
    input.addEventListener('change',()=>{settings[key]=input.checked;apply();const ctx=context();if(ctx?.extensionSettings){ctx.extensionSettings[KEY]={...settings};ctx.saveSettingsDebounced?.();}schedule();});
  }
@@ -180,7 +180,7 @@ function groupList(list){
   const btn=el('button','menu_button menu_button_icon stqq-show-more');btn.type='button';
   btn.append(el('i','fa-solid '+(showAll?'fa-chevron-up':'fa-chevron-down')),el('span','',showAll?'收起':'展开更多'));
   btn.setAttribute('aria-expanded',String(showAll));
-  btn.addEventListener('click',()=>{showAllLists.set(list,!showAll);schedule();});wrapper.append(btn);
+  btn.addEventListener('click',()=>{showAllLists.set(list,!showAll);schedule('home');});wrapper.append(btn);
  }
  list.insertBefore(wrapper,more||null);list.classList.add('stqq-grouped');panels.set(list,{wrapper,signature,items:all});
 }
@@ -200,32 +200,93 @@ function syncPersonaControls(){
  }
 }
 const WORLD_TITLE='#world_popup_entries_list textarea[name="comment"]';
-const worldHeights=new Map();
+const worldHeights=new Map(), worldDirty=new Set();
 let worldResize=null,worldFrame=0;
 function fitWorldTitle(n){
- if(!(settings.globalWrap||settings.worldWrap)||!n.isConnected||!n.getClientRects().length||n.clientWidth===0)return;
+ if(!settings.globalWrap||!n.isConnected||!n.getClientRects().length||!n.clientWidth)return;
  if(!worldHeights.has(n))worldHeights.set(n,[n.style.getPropertyValue('height'),n.style.getPropertyPriority('height')]);
- const old=n.style.getPropertyValue('height');
  n.style.setProperty('height','0px','important');
  const css=getComputedStyle(n),border=parseFloat(css.borderTopWidth||0)+parseFloat(css.borderBottomWidth||0);
- const h=Math.ceil(n.scrollHeight+border);
- n.style.setProperty('height',Math.max(28,h)+'px','important');
+ n.style.setProperty('height',Math.max(28,Math.ceil(n.scrollHeight+border))+'px','important');
+}
+function markWorld(n){
+ if(!settings.globalWrap||!n?.isConnected)return;
+ worldDirty.add(n);
+ if(!worldFrame)worldFrame=requestAnimationFrame(()=>{
+  worldFrame=0;const batch=[...worldDirty];worldDirty.clear();
+  for(const el of batch)fitWorldTitle(el);
+ });
 }
 function syncWorldTitles(){
- if(!(settings.globalWrap||settings.worldWrap))return;
+ if(!settings.globalWrap)return;
  for(const n of worldHeights.keys())if(!n.isConnected){worldResize?.unobserve(n);worldHeights.delete(n);}
  if(!worldResize&&typeof ResizeObserver==='function'){
   const widths=new WeakMap();
-  worldResize=new ResizeObserver(entries=>{for(const e of entries){const w=e.contentRect.width;if(widths.get(e.target)!==w){widths.set(e.target,w);queueWorldTitles();}}});
+  worldResize=new ResizeObserver(entries=>{for(const e of entries){const w=e.contentRect.width;if(widths.get(e.target)!==w){widths.set(e.target,w);markWorld(e.target);}}});
  }
- for(const n of document.querySelectorAll(WORLD_TITLE)){if(!worldHeights.has(n)){worldResize?.observe(n);fitWorldTitle(n);}}
+ for(const n of document.querySelectorAll(WORLD_TITLE)){if(!worldHeights.has(n)){worldResize?.observe(n);markWorld(n);}}
 }
-function queueWorldTitles(){if(!(settings.globalWrap||settings.worldWrap)||worldFrame)return;worldFrame=requestAnimationFrame(()=>{worldFrame=0;syncWorldTitles();for(const n of worldHeights.keys())fitWorldTitle(n);});}
-function worldInput(e){if(e.target?.matches?.(WORLD_TITLE))queueWorldTitles();}
-function clearWorldTitles(){if(worldFrame)cancelAnimationFrame(worldFrame);worldFrame=0;worldResize?.disconnect();worldResize=null;for(const [n,[v,p]] of worldHeights){if(v)n.style.setProperty('height',v,p);else n.style.removeProperty('height');}worldHeights.clear();}
-function scan(){frame=0;settingsPanel();syncWorldTitles();syncPersonaControls();syncMotto();syncPersonaOrganizer(settings.persona);syncBackgroundEntry();document.querySelectorAll('#chat .welcomePanel .welcomeHeaderVersionDisplay').forEach(node=>{const match=node.textContent.match(/SillyTavern\s+v?\d+(?:\.\d+)+(?:-[\w.]+)?/i);if(match&&node.dataset.stqqVersion!==match[0])node.dataset.stqqVersion=match[0];});document.querySelectorAll('#chat .welcomePanel .recentChatList').forEach(groupList);}
-function schedule(){if(!frame)frame=requestAnimationFrame(scan);}
-function start(){if(observer)return;settings={...defaults,...context()?.extensionSettings?.[KEY]};delete settings.words;apply();document.addEventListener('input',worldInput);window.addEventListener('resize',queueWorldTitles);document.fonts?.addEventListener?.('loadingdone',queueWorldTitles);startFontManager();void startPersonaOrganizer(settings.persona);observer=new MutationObserver(schedule);observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class'],characterData:true});schedule();}
-export function onDisable(){document.removeEventListener('input',worldInput);window.removeEventListener('resize',queueWorldTitles);document.fonts?.removeEventListener?.('loadingdone',queueWorldTitles);clearWorldTitles();document.getElementById('stqq-persona-lore-link')?.remove();document.getElementById('persona_controls')?.classList.remove('stqq-compact-persona-controls');stopPersonaOrganizer();stopFontManager();observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home','stqq-regex-wrap','stqq-world-wrap','stqq-global-wrap');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-bg-hidden').forEach(n=>n.classList.remove('stqq-bg-hidden'));document.querySelectorAll('#stqq-native-bg,#stqq-bg-back').forEach(n=>n.remove());document.querySelectorAll('.stqq-message-words,#stqq-chat-words,.stqq-theme-shortcut').forEach(n=>n.remove());}
+function queueWorldTitles(){if(!settings.globalWrap)return;syncWorldTitles();for(const n of document.querySelectorAll(WORLD_TITLE))markWorld(n);}
+function worldInput(e){if(e.target?.matches?.(WORLD_TITLE))markWorld(e.target);}
+function clearWorldTitles(){if(worldFrame)cancelAnimationFrame(worldFrame);worldFrame=0;worldDirty.clear();worldResize?.disconnect();worldResize=null;for(const [n,[v,p]] of worldHeights){if(v)n.style.setProperty('height',v,p);else n.style.removeProperty('height');}worldHeights.clear();}
+const jobs=new Set();
+const regions={
+ settings:'#extensions_settings,#extensions_settings2',
+ world:'#world_popup_entries_list',
+ persona:'#persona-management-block',
+ background:'#theme-manager-panel,#Backgrounds,#backgrounds-drawer-toggle,#logo_block',
+ home:'#chat .welcomePanel'
+};
+function scan(){
+ frame=0;const work=new Set(jobs);jobs.clear();
+ if(work.has('settings'))settingsPanel();
+ if(work.has('world'))syncWorldTitles();
+ if(work.has('persona')){syncPersonaControls();syncPersonaOrganizer(settings.persona);}
+ if(work.has('background'))syncBackgroundEntry();
+ if(work.has('home')){
+  syncMotto();
+  document.querySelectorAll('#chat .welcomePanel .welcomeHeaderVersionDisplay').forEach(node=>{const match=node.textContent.match(/SillyTavern\s+v?\d+(?:\.\d+)+(?:-[\w.]+)?/i);if(match&&node.dataset.stqqVersion!==match[0])node.dataset.stqqVersion=match[0];});
+  document.querySelectorAll('#chat .welcomePanel .recentChatList').forEach(groupList);
+ }
+}
+function schedule(...names){for(const name of names.length?names:Object.keys(regions))jobs.add(name);if(!frame)frame=requestAnimationFrame(scan);}
+function onMutations(records){
+ const hit=new Set();
+ for(const record of records){
+  const el=record.target.nodeType===1?record.target:record.target.parentElement;
+  if(!el)continue;
+  // Ignore streaming chat text, unless the welcome panel itself changes.
+  if(el.closest('#chat')&&!el.closest('.welcomePanel')&&record.type!=='childList')continue;
+  if(el.closest('.mes,.stqq-groups'))continue;
+  for(const [name,selector] of Object.entries(regions)){
+   if(el.closest(selector)){hit.add(name);continue;}
+   if(record.type==='childList')for(const n of record.addedNodes){if(n.nodeType===1&&(n.matches(selector)||n.querySelector(selector))){hit.add(name);break;}}
+  }
+ }
+ if(hit.size)schedule(...hit);
+}
+let eventCleanup=[];
+function start(){
+ if(observer)return;
+ const saved=context()?.extensionSettings?.[KEY]||{};
+ settings={...defaults,...saved};
+ if(!Object.hasOwn(saved,'globalWrap')&&['ext','regexWrap','worldWrap'].some(k=>Object.hasOwn(saved,k)))settings.globalWrap=['ext','regexWrap','worldWrap'].some(k=>saved[k]??true);
+ for(const k of ['words','ext','regexWrap','worldWrap'])delete settings[k];
+ apply();
+ document.addEventListener('input',worldInput);
+ window.addEventListener('resize',queueWorldTitles);
+ document.fonts?.addEventListener?.('loadingdone',queueWorldTitles);
+ startFontManager();void startPersonaOrganizer(settings.persona);
+ observer=new MutationObserver(onMutations);
+ observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class'],characterData:true});
+ const c=context();
+ for(const name of ['CHAT_CHANGED','PERSONA_CHANGED','SETTINGS_UPDATED']){
+  const event=c?.eventTypes?.[name];if(!event||!c.eventSource?.on)continue;
+  const fn=()=>schedule('persona','home');c.eventSource.on(event,fn);
+  eventCleanup.push(()=>{if(c.eventSource.removeListener)c.eventSource.removeListener(event,fn);else c.eventSource.off?.(event,fn);});
+ }
+ schedule();
+}
+export function onDisable(){for(const fn of eventCleanup)fn();eventCleanup=[];jobs.clear();document.removeEventListener('input',worldInput);window.removeEventListener('resize',queueWorldTitles);document.fonts?.removeEventListener?.('loadingdone',queueWorldTitles);clearWorldTitles();document.getElementById('stqq-persona-lore-link')?.remove();document.getElementById('persona_controls')?.classList.remove('stqq-compact-persona-controls');stopPersonaOrganizer();stopFontManager();observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home','stqq-regex-wrap','stqq-world-wrap','stqq-global-wrap');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-bg-hidden').forEach(n=>n.classList.remove('stqq-bg-hidden'));document.querySelectorAll('#stqq-native-bg,#stqq-bg-back').forEach(n=>n.remove());document.querySelectorAll('.stqq-message-words,#stqq-chat-words,.stqq-theme-shortcut').forEach(n=>n.remove());}
 export function onEnable(){start();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
