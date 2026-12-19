@@ -95,7 +95,7 @@ function settingsPanel(){
  const theme=el('button','menu_button stqq-open-theme');theme.type='button';theme.append(el('i','fa-solid fa-palette'),el('span','stqq-open-theme-label','主题管理'));theme.addEventListener('click',openThemeManager);actions.append(theme);
  const fonts=el('button','menu_button stqq-open-theme');fonts.type='button';fonts.append(el('i','fa-solid fa-font'),el('span','stqq-open-theme-label','字体管理'));fonts.addEventListener('click',openFontManager);actions.append(fonts);
  appearanceGroup.append(actions);
- appearanceGroup.append(el('small','stqq-theme-credit','高级格式化设置已整合至主题管理面板。'));
+ appearanceGroup.append(el('small','stqq-theme-credit','高级格式化设置位于扩展独立主题管理窗口。'));
  const protectionGroup=group('后台与生成保护','后台状态监控、本地媒体保活，以及生成服务 503 自动重试。');
  checkbox(protectionGroup,'backgroundMonitor','后台生成状态监控',value=>{startBackgroundMonitor(value,context(),renderBackgroundStatus);renderBackgroundStatus();});
  const bgStatus=el('div','stqq-bg-status');bgStatus.id='stqq-bg-status';bgStatus.setAttribute('role','status');protectionGroup.append(bgStatus);renderBackgroundStatus();
@@ -181,16 +181,11 @@ function fileSizeLabel(items){
  return '约 '+Number(n.toFixed(2))+' '+['B','KB','MB','GB','TB'][i];
 }
 function openThemeManager(){
- const panel=document.getElementById('theme-manager-panel');
- if(!panel){window.toastr?.warning('内置美化管理助手尚未初始化，请刷新酒馆后重试。');return;}
- const drawer=document.getElementById('user-settings-block');
- if(drawer?.classList.contains('closedDrawer'))document.querySelector('#user-settings-button .drawer-toggle')?.click();
- window.setTimeout(()=>{
-  if(!observer||!panel.isConnected)return;
-  const body=panel.querySelector('#theme-manager-content');
-  if(body&&(getComputedStyle(body).display==='none'||body.style.maxHeight==='0px'))panel.querySelector('#theme-manager-header')?.click();
-  panel.scrollIntoView({block:'start',behavior:'smooth'});
- },220);
+ const shell=document.getElementById('stqq-theme-dialog'),panel=document.getElementById('theme-manager-panel');
+ if(!shell||!panel){window.toastr?.warning('主题管理尚未初始化，请刷新后重试。');return;}
+ shell.dispatchEvent(new Event('stqq-open-theme'));
+ const content=panel.querySelector('#theme-manager-content');
+ if(content&&(content.style.maxHeight==='0px'||getComputedStyle(content).display==='none'))panel.querySelector('#theme-manager-header')?.click();
 }
 function syncBackgroundEntry(){
  const panel=document.getElementById('theme-manager-panel');
@@ -202,7 +197,7 @@ function syncBackgroundEntry(){
  if(!document.getElementById('stqq-native-bg')){
   const btn=el('button','menu_button','选择背景');btn.type='button';btn.id='stqq-native-bg';
   btn.title='打开原生背景选择、上传与文件夹管理';
-  btn.addEventListener('click',()=>{if(background.classList.contains('closedDrawer'))toggle.click();});
+  btn.addEventListener('click',()=>{document.getElementById('stqq-theme-dialog')?.close();if(background.classList.contains('closedDrawer'))toggle.click();});
   actions.append(btn);
  }
  const header=background.querySelector('.bg-header-row-1')||background.querySelector('#bg-header-fixed');
@@ -211,7 +206,7 @@ function syncBackgroundEntry(){
   back.addEventListener('click',()=>{if(!background.classList.contains('closedDrawer'))toggle.click();openThemeManager();});
   header.prepend(back);
  }
- toggle.classList.add('stqq-bg-hidden');
+ toggle.classList.remove('stqq-bg-hidden');
 }
 
 
@@ -370,6 +365,6 @@ function start(){
  }
  schedule();
 }
-export function onDisable(){for(const fn of eventCleanup)fn();eventCleanup=[];jobs.clear();document.removeEventListener('input',worldInput);window.removeEventListener('resize',queueWorldTitles);document.fonts?.removeEventListener?.('loadingdone',queueWorldTitles);clearWorldTitles();document.getElementById('stqq-persona-lore-link')?.remove();document.getElementById('persona_controls')?.classList.remove('stqq-compact-persona-controls');stopPersonaOrganizer();stopFontManager();stopBackgroundMonitor();stopMediaKeepAlive(renderMediaKeepAliveStatus);stop503Retry();observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home','stqq-regex-wrap','stqq-world-wrap','stqq-global-wrap');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-bg-hidden').forEach(n=>n.classList.remove('stqq-bg-hidden'));document.querySelectorAll('#stqq-native-bg,#stqq-bg-back').forEach(n=>n.remove());document.querySelectorAll('.stqq-message-words,#stqq-chat-words,.stqq-theme-shortcut').forEach(n=>n.remove());}
+export function onDisable(){const tm=document.getElementById('stqq-theme-dialog');if(tm?.open)tm.close();for(const fn of eventCleanup)fn();eventCleanup=[];jobs.clear();document.removeEventListener('input',worldInput);window.removeEventListener('resize',queueWorldTitles);document.fonts?.removeEventListener?.('loadingdone',queueWorldTitles);clearWorldTitles();document.getElementById('stqq-persona-lore-link')?.remove();document.getElementById('persona_controls')?.classList.remove('stqq-compact-persona-controls');stopPersonaOrganizer();stopFontManager();stopBackgroundMonitor();stopMediaKeepAlive(renderMediaKeepAliveStatus);stop503Retry();observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home','stqq-regex-wrap','stqq-world-wrap','stqq-global-wrap');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-bg-hidden').forEach(n=>n.classList.remove('stqq-bg-hidden'));document.querySelectorAll('#stqq-native-bg,#stqq-bg-back').forEach(n=>n.remove());document.querySelectorAll('.stqq-message-words,#stqq-chat-words,.stqq-theme-shortcut').forEach(n=>n.remove());}
 export function onEnable(){start();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
