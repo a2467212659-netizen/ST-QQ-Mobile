@@ -473,3 +473,8 @@ html.stqq-global-wrap :is(#rm_print_characters_block,#user_avatar_block) .ch_nam
 #stqq-settings .stqq-bg-media-actions {display:flex;gap:7px;flex-wrap:wrap;}
 #stqq-settings .stqq-bg-media-actions .menu_button {flex:1 1 110px;min-width:0;}
 #stqq-settings .stqq-bg-media-actions .menu_button:disabled {opacity:.45;cursor:not-allowed;}
+
+/* v1.20.0: bounded 503 retry status */
+#stqq-settings .stqq-503-status {font-size:.76em;line-height:1.45;opacity:.82;overflow-wrap:anywhere;padding:5px 7px;border-radius:6px;background:var(--SmartThemeBlurTintColor,rgba(127,127,127,.08));}
+#stqq-settings .stqq-503-status[data-level="success"] {color:var(--SmartThemeEmColor,#55a878);}
+#stqq-settings .stqq-503-status[data-level="warning"] {color:var(--SmartThemeWarningColor,#d6a34a);}
