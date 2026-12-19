@@ -3,7 +3,7 @@ import {startPersonaOrganizer,syncPersonaOrganizer,stopPersonaOrganizer} from '.
 import {openFontManager,startFontManager,stopFontManager} from './font-manager.js';
 import {startBackgroundMonitor,stopBackgroundMonitor} from './background-monitor.js';
 import {startMediaKeepAlive,stopMediaKeepAlive} from './background-media-keepalive.js';
-import {start503Retry,stop503Retry} from './retry-503.js';
+import {start503Retry,stop503Retry,ensure503Retry} from './retry-503.js';
 
 const KEY='stqqMobileUI';
 let observer, frame=0;
@@ -30,12 +30,12 @@ function renderBackgroundStatus(data=backgroundStatus){
 }
 let retry503Status={state:'idle'};
 function render503RetryStatus(data=retry503Status){
- retry503Status=data;const box=document.getElementById('stqq-503-status');if(!box)return;
+ retry503Status=data;if(data.state==='retrying')window.toastr?.info('503 自动重试 '+data.attempt+'/'+data.maxRetries+'，等待 '+Math.ceil(data.delay/1000)+' 秒。','显示优化',{timeOut:1800});const box=document.getElementById('stqq-503-status');if(!box)return;
  const limit=Number(settings.retry503Count)||5;
  const messages={
   retrying:'检测到 503，正在进行第 '+data.attempt+'/'+data.maxRetries+' 次重试，等待 '+Math.ceil(data.delay/1000)+' 秒。',
   recovered:'503 重试成功，服务器已恢复响应。',
-  failed:'已达到 '+limit+' 次重试上限，已将最后一次错误交还酒馆处理。',
+  failed:'重试结束（HTTP '+(data.status||503)+'），已将错误交还酒馆处理。',
   aborted:'重试等待已取消。',
   idle:'仅对文本生成请求生效：最多重试 '+limit+' 次，采用递增间隔并遵循 Retry-After。',
   disabled:'503 自动重试已关闭。'
@@ -365,6 +365,10 @@ function start(){
  observer=new MutationObserver(onMutations);
  observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class'],characterData:true});
  const c=context();
+ for(const name of ['GENERATION_STARTED','CHAT_COMPLETION_SETTINGS_READY']){
+  const event=c?.eventTypes?.[name];if(!event||!c.eventSource?.on)continue;
+  c.eventSource.on(event,ensure503Retry);eventCleanup.push(()=>{if(c.eventSource.removeListener)c.eventSource.removeListener(event,ensure503Retry);else c.eventSource.off?.(event,ensure503Retry);});
+ }
  for(const name of ['CHAT_CHANGED','PERSONA_CHANGED','SETTINGS_UPDATED']){
   const event=c?.eventTypes?.[name];if(!event||!c.eventSource?.on)continue;
   const fn=()=>schedule('persona','home');c.eventSource.on(event,fn);
