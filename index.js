@@ -94,8 +94,12 @@ function settingsPanel(){
  const actions=el('div','stqq-settings-actions');
  const theme=el('button','menu_button stqq-open-theme');theme.type='button';theme.append(el('i','fa-solid fa-palette'),el('span','stqq-open-theme-label','主题管理'));theme.addEventListener('click',openThemeManager);actions.append(theme);
  const fonts=el('button','menu_button stqq-open-theme');fonts.type='button';fonts.append(el('i','fa-solid fa-font'),el('span','stqq-open-theme-label','字体管理'));fonts.addEventListener('click',openFontManager);actions.append(fonts);
+ for(const [kind,label,icon] of [['format','高级格式化设置','fa-sliders'],['background','背景设置','fa-image']]){
+  const btn=el('button','menu_button stqq-open-theme');btn.type='button';btn.append(el('i','fa-solid '+icon),el('span','stqq-open-theme-label',label));
+  btn.addEventListener('click',()=>openNativeDrawer(kind));actions.append(btn);
+ }
  appearanceGroup.append(actions);
- appearanceGroup.append(el('small','stqq-theme-credit','高级格式化设置位于扩展独立主题管理窗口。'));
+ appearanceGroup.append(el('small','stqq-theme-credit','内置美化管理助手 · 原作者 inkfoxxxx'));
  const protectionGroup=group('后台与生成保护','后台状态监控、本地媒体保活，以及生成服务 503 自动重试。');
  checkbox(protectionGroup,'backgroundMonitor','后台生成状态监控',value=>{startBackgroundMonitor(value,context(),renderBackgroundStatus);renderBackgroundStatus();});
  const bgStatus=el('div','stqq-bg-status');bgStatus.id='stqq-bg-status';bgStatus.setAttribute('role','status');protectionGroup.append(bgStatus);renderBackgroundStatus();
@@ -187,28 +191,31 @@ function openThemeManager(){
  const content=panel.querySelector('#theme-manager-content');
  if(content&&(content.style.maxHeight==='0px'||getComputedStyle(content).display==='none'))panel.querySelector('#theme-manager-header')?.click();
 }
+function nativeDrawer(kind){
+ if(kind==='format')return [document.querySelector('#advanced-formatting-button > .drawer-toggle'),document.getElementById('AdvancedFormatting')];
+ if(kind==='background')return [document.getElementById('backgrounds-drawer-toggle')||document.querySelector('#logo_block .drawer-toggle'),document.getElementById('Backgrounds')];
+ return [document.querySelector('#extensions-settings-button > .drawer-toggle'),document.getElementById('rm_extensions_block')];
+}
+function openNativeDrawer(kind){
+ const [toggle,panel]=nativeDrawer(kind);
+ if(!toggle||!panel){window.toastr?.warning('当前酒馆版本未找到对应设置面板。');return;}
+ if(!panel.classList.contains('openDrawer'))toggle.click();
+}
 function syncBackgroundEntry(){
- const panel=document.getElementById('theme-manager-panel');
- const toggle=document.getElementById('backgrounds-drawer-toggle')||document.querySelector('#logo_block .drawer-toggle');
- const background=document.getElementById('Backgrounds');
- if(!panel||!toggle||!background)return;
- const actions=panel.querySelector('#manage-bgs-btn')?.parentElement;
- if(!actions)return;
- if(!document.getElementById('stqq-native-bg')){
-  const btn=el('button','menu_button','选择背景');btn.type='button';btn.id='stqq-native-bg';
-  btn.title='打开原生背景选择、上传与文件夹管理';
-  btn.addEventListener('click',()=>{document.getElementById('stqq-theme-dialog')?.close();if(background.classList.contains('closedDrawer'))toggle.click();});
-  actions.append(btn);
- }
- const header=background.querySelector('.bg-header-row-1')||background.querySelector('#bg-header-fixed');
- if(header&&!document.getElementById('stqq-bg-back')){
-  const back=el('button','menu_button menu_button_icon');back.type='button';back.id='stqq-bg-back';back.title='返回美化管理';back.setAttribute('aria-label',back.title);back.append(el('i','fa-solid fa-arrow-left'));
-  back.addEventListener('click',()=>{if(!background.classList.contains('closedDrawer'))toggle.click();openThemeManager();});
+ if(!document.getElementById('stqq-settings'))return;
+ for(const [kind,id] of [['format','stqq-format-back'],['background','stqq-bg-back']]){
+  const [toggle,panel]=nativeDrawer(kind);
+  if(!toggle||!panel)continue;
+  if(!toggle.classList.contains('stqq-native-entry-hidden'))toggle.classList.add('stqq-native-entry-hidden');
+  if(document.getElementById(id))continue;
+  const header=kind==='format'?panel.firstElementChild:panel.querySelector('.bg-header-row-1')||panel.querySelector('#bg-header-fixed');
+  if(!header)continue;
+  const back=el('button','menu_button menu_button_icon stqq-native-back');back.type='button';back.id=id;
+  back.title='返回显示优化';back.setAttribute('aria-label',back.title);back.append(el('i','fa-solid fa-arrow-left'));
+  back.addEventListener('click',()=>openNativeDrawer('extensions'));
   header.prepend(back);
  }
- toggle.classList.remove('stqq-bg-hidden');
 }
-
 
 function groupList(list){
  if(!settings.home){restore(list);return;}
@@ -312,12 +319,12 @@ const regions={
  settings:'#extensions_settings,#extensions_settings2',
  world:'#world_popup_entries_list',
  persona:'#persona-management-block',
- background:'#theme-manager-panel,#Backgrounds,#backgrounds-drawer-toggle,#logo_block',
+ background:'#theme-manager-panel,#Backgrounds,#backgrounds-drawer-toggle,#logo_block,#AdvancedFormatting,#advanced-formatting-button',
  home:'#chat .welcomePanel'
 };
 function scan(){
  frame=0;const work=new Set(jobs);jobs.clear();
- if(work.has('settings'))settingsPanel();
+ if(work.has('settings')){settingsPanel();syncBackgroundEntry();}
  if(work.has('world'))syncWorldTitles();
  if(work.has('persona')){syncPersonaControls();syncPersonaOrganizer(settings.persona);}
  if(work.has('background'))syncBackgroundEntry();
@@ -365,6 +372,6 @@ function start(){
  }
  schedule();
 }
-export function onDisable(){const tm=document.getElementById('stqq-theme-dialog');if(tm?.open)tm.close();for(const fn of eventCleanup)fn();eventCleanup=[];jobs.clear();document.removeEventListener('input',worldInput);window.removeEventListener('resize',queueWorldTitles);document.fonts?.removeEventListener?.('loadingdone',queueWorldTitles);clearWorldTitles();document.getElementById('stqq-persona-lore-link')?.remove();document.getElementById('persona_controls')?.classList.remove('stqq-compact-persona-controls');stopPersonaOrganizer();stopFontManager();stopBackgroundMonitor();stopMediaKeepAlive(renderMediaKeepAliveStatus);stop503Retry();observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home','stqq-regex-wrap','stqq-world-wrap','stqq-global-wrap');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-bg-hidden').forEach(n=>n.classList.remove('stqq-bg-hidden'));document.querySelectorAll('#stqq-native-bg,#stqq-bg-back').forEach(n=>n.remove());document.querySelectorAll('.stqq-message-words,#stqq-chat-words,.stqq-theme-shortcut').forEach(n=>n.remove());}
+export function onDisable(){const tm=document.getElementById('stqq-theme-dialog');if(tm?.open)tm.close();for(const fn of eventCleanup)fn();eventCleanup=[];jobs.clear();document.removeEventListener('input',worldInput);window.removeEventListener('resize',queueWorldTitles);document.fonts?.removeEventListener?.('loadingdone',queueWorldTitles);clearWorldTitles();document.getElementById('stqq-persona-lore-link')?.remove();document.getElementById('persona_controls')?.classList.remove('stqq-compact-persona-controls');stopPersonaOrganizer();stopFontManager();stopBackgroundMonitor();stopMediaKeepAlive(renderMediaKeepAliveStatus);stop503Retry();observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home','stqq-regex-wrap','stqq-world-wrap','stqq-global-wrap');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-bg-hidden').forEach(n=>n.classList.remove('stqq-bg-hidden'));document.querySelectorAll('.stqq-native-entry-hidden').forEach(n=>n.classList.remove('stqq-native-entry-hidden'));document.querySelectorAll('#stqq-native-bg,#stqq-bg-back,#stqq-format-back').forEach(n=>n.remove());document.querySelectorAll('.stqq-message-words,#stqq-chat-words,.stqq-theme-shortcut').forEach(n=>n.remove());}
 export function onEnable(){start();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
