@@ -49,9 +49,15 @@ async function apply(){
   }
   if(ticket!==generation)return;
   const style=node('style');style.id='stqq-font-applied';
-  const declaration='font-family:'+quoted(name)+',var(--mainFontFamily, sans-serif)!important;';
-  // Avoid overriding icon fonts or embedded frames.
-  style.textContent=s.scope==='global'?'body,body :where(button,input,textarea,select,label,p,span,div,li,blockquote,strong,em,b,small,h1,h2,h3,h4,h5,h6,a,summary,td,th):not([class*="fa-"]):not(.fa):not(.fas):not(.far):not(.fab):not(.fal):not(.fad):not(.material-icons):not([class*="icon"]):not([aria-hidden="true"]):not(svg):not(svg *) { '+declaration+' }':'#chat .mes_text,#chat .mes_text :is(p,span,div,li,blockquote,strong,em,h1,h2,h3,h4,h5,h6,a):not([class*="fa-"]):not(.fa):not([class*="icon"]) { '+declaration+' }';
+  const declaration='font-family:'+quoted(name)+',var(--stqq-original-font,sans-serif)!important;';
+  const excludes=':not(:is(.fa,.fas,.far,.fab,.fal,.fad,.fat,.fak,.material-icons,.material-symbols-outlined,.material-symbols-rounded,.material-symbols-sharp,[class*="fa-"],[class*="material-icons"],[class*="material-symbols"],[class*="bi-"],svg,svg *,i.icon))';
+  // Broad document coverage, with extra specificity to compete with theme rules.
+  // Do not override font weight, font size or icon pseudo-elements.
+  const globalSelector='html:root body *'+excludes+':not(#stqq-font-specificity-a):not(#stqq-font-specificity-b):not(#stqq-font-specificity-c)';
+  const chatSelector='#chat .mes_text,#chat .mes_text *'+excludes+':not(#stqq-font-specificity-a):not(#stqq-font-specificity-b)';
+  if(s.scope==='global'){
+   style.textContent='html:root {--stqq-original-font: sans-serif;--mainFontFamily:'+quoted(name)+',sans-serif!important;} html:root body,'+globalSelector+'{'+declaration+'}';
+  }else style.textContent=chatSelector+'{'+declaration+'}';
   document.head.append(style);appliedStyle=style;
  }catch(e){if(ticket===generation){clearApplied();notify(e.message||'字体加载失败',true);}else link?.remove();}
 }
