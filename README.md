@@ -1,4 +1,4 @@
-# 显示优化（ST-QQ-Mobile） v1.16.7
+# 显示优化（ST-QQ-Mobile） v1.18.0
 适配目标：SillyTavern 1.19.0。基于公开 release 的原生 DOM，未在用户实际主题中测试。
 
 安装：在酒馆扩展管理中选择安装扩展，粘贴 https://github.com/taoqiqi111/ST-QQ-Mobile ，安装后刷新。也可解压，将整个 st-qq-mobile 文件夹放入 SillyTavern/data/default-user/extensions/（其他账户替换 default-user），刷新酒馆并在扩展管理中启用。
@@ -73,3 +73,9 @@
 
 ## v1.17.0 精简性能版
 合并扩展、正则、世界书及全局名称换行开关；统一全局开关控制全部范围，已有 globalWrap 优先，旧版无总开关时从独立配置迁移。删除未加载的旧 font-library.js 和对应旧字体选择器，保留字体迁移及全部现有功能。DOM 监听按相关区域分派工作，跳过消息正文变化；世界书高度仅计算待更新条目。仍保留一个轻量全页 MutationObserver 以发现动态区域，未改授权美化管理内部逻辑及必要的历史样式覆盖。JS 语法通过，未实机测量性能。
+
+ 
+## v1.18.0 后台生成状态监控
+新增「后台生成保护（状态监控）」：监听酒馆 GENERATION_STARTED / STREAM_TOKEN_RECEIVED / GENERATION_ENDED / GENERATION_STOPPED 事件，记录页面切后台时间、后台期间是否收到流式 token、心跳执行间隔、网络变化，并在返回页面后显示状态判断。最近状态存于浏览器本地 localStorage，不上传远端。不会创建音频、媒体会话或额外网络请求；不会拦截、重发或修改生成请求。
+ 
+重要限制：这是监控与诊断，不是 Android 保活服务。X 浏览器或 HyperOS 若冻结/回收页面，JS 心跳和流式事件都会停止；扩展不能保证锁屏后请求持续，也不能在页面进程被杀后恢复原连接。返回时若检测到上次页面可能在生成中退出，会提醒先检查聊天记录，避免重复发送。已通过 JS 语法检查，未在真实小米设备和 X 浏览器实测。
