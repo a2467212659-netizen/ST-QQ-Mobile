@@ -165,6 +165,33 @@
                         <div class="theme-content"></div>
                     </div>`;
                 originalContainer.prepend(managerPanel);
+
+                // Move the native Advanced Formatting drawer without cloning it,
+                // preserving SillyTavern's original IDs, controls and event handlers.
+                const advancedFormattingDrawer = document.getElementById('advanced-formatting-button');
+                const themeManagerContent = managerPanel.querySelector('#theme-manager-content');
+                if (advancedFormattingDrawer && themeManagerContent && !advancedFormattingDrawer.dataset.tmIntegrated) {
+                    const advancedSection = document.createElement('section');
+                    advancedSection.id = 'tm-advanced-formatting-section';
+                    advancedSection.className = 'tm-advanced-formatting-section';
+                    const advancedToggle = advancedFormattingDrawer.querySelector('.drawer-toggle');
+                    const advancedIcon = advancedToggle?.querySelector('.drawer-icon');
+                    if (advancedIcon) {
+                        advancedIcon.title = '高级格式化设置';
+                        advancedIcon.setAttribute('aria-label', '高级格式化设置');
+                    }
+                    if (advancedToggle) {
+                        const advancedLabel = document.createElement('span');
+                        advancedLabel.className = 'tm-advanced-formatting-label';
+                        advancedLabel.textContent = '高级格式化设置';
+                        advancedToggle.appendChild(advancedLabel);
+                    }
+                    advancedFormattingDrawer.dataset.tmIntegrated = 'true';
+                    advancedSection.appendChild(advancedFormattingDrawer);
+                    const themeList = themeManagerContent.querySelector('.theme-content');
+                    if (themeList) themeList.insertAdjacentElement('afterend', advancedSection);
+                    else themeManagerContent.appendChild(advancedSection);
+                }
                 
                 const nativeButtonsContainer = managerPanel.querySelector('#native-buttons-container');
                 nativeButtonsContainer.appendChild(updateButton);
