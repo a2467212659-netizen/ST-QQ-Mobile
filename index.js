@@ -63,10 +63,13 @@ function settingsPanel(){
  const body=el('div','inline-drawer-content');body.style.display='none';
  function persist(){const c=context();if(c?.extensionSettings){c.extensionSettings[KEY]={...settings};c.saveSettingsDebounced?.();}}
  function group(title,description){
-  const box=el('section','stqq-settings-group');
-  box.append(el('strong','stqq-settings-group-title',title));
-  if(description)box.append(el('small','stqq-settings-group-description',description));
-  body.append(box);return box;
+  const box=el('details','stqq-settings-group');
+  const header=el('summary','stqq-settings-group-header');
+  header.append(el('span','stqq-settings-group-title',title),el('i','fa-solid fa-chevron-down stqq-group-arrow'));
+  header.lastElementChild.setAttribute('aria-hidden','true');
+  const content=el('div','stqq-settings-group-content');
+  if(description)content.append(el('small','stqq-settings-group-description',description));
+  box.append(header,content);body.append(box);return content;
  }
  function checkbox(parent,key,label,onChange=()=>{}){
   const row=el('label','checkbox_label stqq-setting-checkbox'),input=el('input');
