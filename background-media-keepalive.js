@@ -48,7 +48,7 @@ export async function startMediaKeepAlive(onChange=()=>{}){
   // This call must remain inside the user's button click to satisfy media autoplay policy.
   await videoEl.play();
   if(videoEl.paused)throw new Error('video playback did not start');
-  if('mediaSession' in navigator){
+  if('mediaSession' in navigator){try{
    const ms=navigator.mediaSession;
    mediaSnapshot={metadata:ms.metadata,playbackState:ms.playbackState,ours:null};
    if(typeof MediaMetadata==='function'){
@@ -56,7 +56,7 @@ export async function startMediaKeepAlive(onChange=()=>{}){
     ms.metadata=mediaSnapshot.ours;
    }
    ms.playbackState='playing';
-  }
+  }catch{mediaSnapshot=null;}}
   active=true;
   visibilityHandler=()=>{if(!active)return;if(document.hidden)notify('working','后台媒体保活正在运行','页面已切到后台。若 X 浏览器允许此站点后台播放，媒体流会尝试维持浏览器活动；网页 JavaScript 仍可能被 HyperOS 节流或冻结。');else notify('working','已返回酒馆','媒体保活仍处于播放状态。请结合「后台生成状态监控」判断后台期间是否实际收到 AI 数据。');};
   playHandler=e=>{if(e.target!==videoEl&&active){cleanup();notify('warning','媒体保活已让位','页面开始播放其他音视频，已自动停止后台保活以避免抢占媒体会话。');}};
