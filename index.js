@@ -2,6 +2,7 @@ import './theme-manager.js';
 import {startPersonaOrganizer,syncPersonaOrganizer,stopPersonaOrganizer} from './persona-organizer.js';
 import {openFontManager,startFontManager,stopFontManager} from './font-manager.js';
 import {startBackgroundMonitor,stopBackgroundMonitor} from './background-monitor.js';
+import {startMediaKeepAlive,stopMediaKeepAlive} from './background-media-keepalive.js';
 
 const KEY='stqqMobileUI';
 let observer, frame=0;
@@ -14,6 +15,8 @@ const DEFAULT_VISIBLE_GROUPS=5;
 const panels=new WeakMap();
 let backgroundStatus={level:'neutral',title:'后台监控正在初始化',detail:'监控仅用于观察状态，不能阻止浏览器或系统冻结。',generating:false};
 function renderBackgroundStatus(data=backgroundStatus){backgroundStatus=data;const box=document.getElementById('stqq-bg-status');if(!box)return;box.dataset.level=data.level||'neutral';box.replaceChildren(el('strong','stqq-bg-title',data.title||'状态未知'),el('small','stqq-bg-detail',data.detail||''));if(data.generating)box.append(el('span','stqq-bg-badge','生成中'));}
+let mediaKeepAliveStatus={level:'neutral',title:'尚未启动媒体保活',detail:'需在开始生成前手动点击启动；浏览器会显示媒体播放状态。'};
+function renderMediaKeepAliveStatus(data=mediaKeepAliveStatus){mediaKeepAliveStatus=data;const box=document.getElementById('stqq-bg-media-status');if(!box)return;box.dataset.level=data.level||'neutral';box.replaceChildren(el('strong','stqq-bg-title',data.title||'状态未知'),el('small','stqq-bg-detail',data.detail||''));}
 function context(){return window.SillyTavern?.getContext?.();}
 function apply(){document.documentElement.classList.toggle('stqq-ext',settings.globalWrap);document.documentElement.classList.toggle('stqq-home',settings.home);document.documentElement.classList.toggle('stqq-global-wrap',settings.globalWrap);document.documentElement.classList.toggle('stqq-regex-wrap',settings.globalWrap);document.documentElement.classList.toggle('stqq-world-wrap',settings.globalWrap);if(!(settings.globalWrap))clearWorldTitles();}
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
@@ -32,6 +35,18 @@ function settingsPanel(){
  const bgToggle=el('label','checkbox_label');const bgInput=el('input');bgInput.type='checkbox';bgInput.checked=settings.backgroundMonitor!==false;bgToggle.append(bgInput,document.createTextNode('后台生成保护（状态监控）'));
  bgInput.addEventListener('change',()=>{settings.backgroundMonitor=bgInput.checked;const ctx=context();if(ctx?.extensionSettings){ctx.extensionSettings[KEY]={...settings};ctx.saveSettingsDebounced?.();}startBackgroundMonitor(settings.backgroundMonitor,context(),renderBackgroundStatus);});
  const bgStatus=el('div','stqq-bg-status');bgStatus.id='stqq-bg-status';bgBox.append(bgToggle,bgStatus);body.append(bgBox);renderBackgroundStatus();
+ const mediaBox=el('div','stqq-bg-media');
+ mediaBox.append(el('strong','','本地媒体保活（实验功能）'));
+ mediaBox.append(el('small','stqq-bg-media-note','通过静音隐藏视频尝试让 X 浏览器维持后台媒体播放。必须手动启动；可能出现系统媒体通知，并增加耗电。'));
+ const mediaStatus=el('div','stqq-bg-media-status');mediaStatus.id='stqq-bg-media-status';mediaBox.append(mediaStatus);
+ const mediaActions=el('div','stqq-bg-media-actions');
+ const mediaStart=el('button','menu_button','启动后台保活');mediaStart.type='button';
+ const mediaStop=el('button','menu_button','停止保活');mediaStop.type='button';mediaStop.disabled=true;
+ mediaStart.addEventListener('click',async()=>{mediaStart.disabled=true;const ok=await startMediaKeepAlive(data=>{renderMediaKeepAliveStatus(data);mediaStop.disabled=!data.active;});mediaStart.disabled=ok;mediaStop.disabled=!ok;});
+ mediaStop.addEventListener('click',()=>{stopMediaKeepAlive(data=>{renderMediaKeepAliveStatus(data);mediaStart.disabled=false;mediaStop.disabled=true;});});
+ mediaActions.append(mediaStart,mediaStop);mediaBox.append(mediaActions);
+ mediaBox.append(el('small','stqq-bg-media-note','请先在 X 浏览器的酒馆网站设置中开启「允许后台播放」。此方法只能降低浏览器进程被回收的概率，不能保证网页 JS 不被冻结，也不能保证 AI 请求一定持续。页面刷新后需要重新手动启动。'));
+ body.append(mediaBox);renderMediaKeepAliveStatus();
  const mottoRow=el('div','stqq-motto-row');
  const mottoLabel=el('label','','主页文案');mottoLabel.htmlFor='stqq-motto-input';
  const mottoInput=el('input','text_pole');mottoInput.id='stqq-motto-input';mottoInput.type='text';mottoInput.maxLength=120;mottoInput.placeholder='留空则不显示文案';mottoInput.value=typeof settings.motto==='string'?settings.motto:DEFAULT_MOTTO;
@@ -294,6 +309,6 @@ function start(){
  }
  schedule();
 }
-export function onDisable(){for(const fn of eventCleanup)fn();eventCleanup=[];jobs.clear();document.removeEventListener('input',worldInput);window.removeEventListener('resize',queueWorldTitles);document.fonts?.removeEventListener?.('loadingdone',queueWorldTitles);clearWorldTitles();document.getElementById('stqq-persona-lore-link')?.remove();document.getElementById('persona_controls')?.classList.remove('stqq-compact-persona-controls');stopPersonaOrganizer();stopFontManager();stopBackgroundMonitor();observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home','stqq-regex-wrap','stqq-world-wrap','stqq-global-wrap');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-bg-hidden').forEach(n=>n.classList.remove('stqq-bg-hidden'));document.querySelectorAll('#stqq-native-bg,#stqq-bg-back').forEach(n=>n.remove());document.querySelectorAll('.stqq-message-words,#stqq-chat-words,.stqq-theme-shortcut').forEach(n=>n.remove());}
+export function onDisable(){for(const fn of eventCleanup)fn();eventCleanup=[];jobs.clear();document.removeEventListener('input',worldInput);window.removeEventListener('resize',queueWorldTitles);document.fonts?.removeEventListener?.('loadingdone',queueWorldTitles);clearWorldTitles();document.getElementById('stqq-persona-lore-link')?.remove();document.getElementById('persona_controls')?.classList.remove('stqq-compact-persona-controls');stopPersonaOrganizer();stopFontManager();stopBackgroundMonitor();stopMediaKeepAlive(renderMediaKeepAliveStatus);observer?.disconnect();observer=null;if(frame)cancelAnimationFrame(frame);frame=0;document.documentElement.classList.remove('stqq-ext','stqq-home','stqq-regex-wrap','stqq-world-wrap','stqq-global-wrap');document.querySelectorAll('.recentChatList.stqq-grouped').forEach(restore);document.getElementById('stqq-settings')?.remove();document.querySelectorAll('.stqq-bg-hidden').forEach(n=>n.classList.remove('stqq-bg-hidden'));document.querySelectorAll('#stqq-native-bg,#stqq-bg-back').forEach(n=>n.remove());document.querySelectorAll('.stqq-message-words,#stqq-chat-words,.stqq-theme-shortcut').forEach(n=>n.remove());}
 export function onEnable(){start();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
