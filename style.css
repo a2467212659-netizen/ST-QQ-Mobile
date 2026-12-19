@@ -368,3 +368,41 @@ html.stqq-home #chat .welcomePanel .welcomeHeaderVersionDisplay::after {white-sp
 #persona-management-block #persona_controls.stqq-compact-persona-controls .persona_controls_buttons_block > .menu_button {
  display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 30px!important;width:30px!important;min-width:30px!important;max-width:30px!important;height:30px!important;min-height:30px!important;max-height:30px!important;margin:0!important;padding:3px!important;box-sizing:border-box!important;font-size:15px!important;line-height:1!important;border-radius:6px!important;
 }
+
+/* v1.16.4: show full names in native global, scoped and preset regex lists. */
+html.stqq-regex-wrap :is(#saved_regex_scripts,#saved_scoped_scripts,#saved_preset_scripts) .regex-script-label {
+ display:flex!important;flex-wrap:nowrap!important;align-items:center!important;
+ gap:5px!important;width:100%!important;min-width:0!important;max-width:100%!important;
+ height:auto!important;max-height:none!important;box-sizing:border-box!important;
+ padding:5px!important;
+}
+html.stqq-regex-wrap :is(#saved_regex_scripts,#saved_scoped_scripts,#saved_preset_scripts) .regex-script-label > .regex_script_name {
+ flex:1 1 0!important;min-width:0!important;width:auto!important;max-width:100%!important;
+ display:block!important;height:auto!important;max-height:none!important;
+ white-space:normal!important;text-wrap:wrap!important;overflow-wrap:anywhere!important;
+ word-break:normal!important;text-overflow:clip!important;overflow:visible!important;
+ -webkit-line-clamp:unset!important;line-clamp:unset!important;line-height:1.35!important;
+}
+html.stqq-regex-wrap :is(#saved_regex_scripts,#saved_scoped_scripts,#saved_preset_scripts) .regex-script-label > :is(.drag-handle,.regex_bulk_checkbox) {flex:0 0 auto!important;}
+html.stqq-regex-wrap :is(#saved_regex_scripts,#saved_scoped_scripts,#saved_preset_scripts) .regex-script-label > .flex-container:not(.regex_script_name) {
+ flex:0 0 auto!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;
+ flex-wrap:nowrap!important;gap:4px!important;width:auto!important;min-width:0!important;margin:0!important;
+}
+html.stqq-regex-wrap :is(#saved_regex_scripts,#saved_scoped_scripts,#saved_preset_scripts) .regex-script-label > .flex-container > :is(.checkbox,.menu_button) {
+ flex:0 0 auto!important;width:auto!important;min-width:0!important;white-space:nowrap!important;
+}
+html.stqq-regex-wrap :is(#saved_regex_scripts,#saved_scoped_scripts,#saved_preset_scripts) .regex-script-label:has(input[name="regex_expand"]:checked) {
+ flex-wrap:wrap!important;
+}
+html.stqq-regex-wrap :is(#saved_regex_scripts,#saved_scoped_scripts,#saved_preset_scripts) .regex-script-label:has(input[name="regex_expand"]:checked) > .flex-container:not(.regex_script_name) {
+ flex:1 1 100%!important;flex-wrap:wrap!important;
+}
+html.stqq-regex-wrap :is(#saved_regex_scripts,#saved_scoped_scripts,#saved_preset_scripts) .regex-script-label:has(input[name="regex_expand"]:checked) .regex_script_buttons {
+ flex-wrap:wrap!important;max-width:100%!important;gap:4px!important;
+}
+@media(max-width:420px){
+ html.stqq-regex-wrap :is(#saved_regex_scripts,#saved_scoped_scripts,#saved_preset_scripts) .regex-script-label > .flex-container:not(.regex_script_name){gap:3px!important;}
+ html.stqq-regex-wrap :is(#saved_regex_scripts,#saved_scoped_scripts,#saved_preset_scripts) .regex-script-label > .flex-container > .menu_button{
+  padding:3px 5px!important;margin:0!important;
+ }
+}
