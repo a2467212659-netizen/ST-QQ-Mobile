@@ -16,7 +16,7 @@ const panels=new WeakMap();
 let backgroundStatus={level:'neutral',title:'后台监控正在初始化',detail:'监控仅用于观察状态，不能阻止浏览器或系统冻结。',generating:false};
 function renderBackgroundStatus(data=backgroundStatus){backgroundStatus=data;const box=document.getElementById('stqq-bg-status');if(!box)return;box.dataset.level=data.level||'neutral';box.replaceChildren(el('strong','stqq-bg-title',data.title||'状态未知'),el('small','stqq-bg-detail',data.detail||''));if(data.generating)box.append(el('span','stqq-bg-badge','生成中'));}
 let mediaKeepAliveStatus={level:'neutral',title:'尚未启动媒体保活',detail:'需在开始生成前手动点击启动；浏览器会显示媒体播放状态。'};
-function renderMediaKeepAliveStatus(data=mediaKeepAliveStatus){mediaKeepAliveStatus=data;const box=document.getElementById('stqq-bg-media-status');if(!box)return;box.dataset.level=data.level||'neutral';box.replaceChildren(el('strong','stqq-bg-title',data.title||'状态未知'),el('small','stqq-bg-detail',data.detail||''));}
+function renderMediaKeepAliveStatus(data=mediaKeepAliveStatus){mediaKeepAliveStatus=data;const box=document.getElementById('stqq-bg-media-status');if(box){box.dataset.level=data.level||'neutral';box.replaceChildren(el('strong','stqq-bg-title',data.title||'状态未知'),el('small','stqq-bg-detail',data.detail||''));}const start=document.getElementById('stqq-bg-media-start'),stop=document.getElementById('stqq-bg-media-stop');if(start)start.disabled=!!data.active;if(stop)stop.disabled=!data.active;}
 function context(){return window.SillyTavern?.getContext?.();}
 function apply(){document.documentElement.classList.toggle('stqq-ext',settings.globalWrap);document.documentElement.classList.toggle('stqq-home',settings.home);document.documentElement.classList.toggle('stqq-global-wrap',settings.globalWrap);document.documentElement.classList.toggle('stqq-regex-wrap',settings.globalWrap);document.documentElement.classList.toggle('stqq-world-wrap',settings.globalWrap);if(!(settings.globalWrap))clearWorldTitles();}
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
@@ -40,10 +40,10 @@ function settingsPanel(){
  mediaBox.append(el('small','stqq-bg-media-note','通过静音隐藏视频尝试让 X 浏览器维持后台媒体播放。必须手动启动；可能出现系统媒体通知，并增加耗电。'));
  const mediaStatus=el('div','stqq-bg-media-status');mediaStatus.id='stqq-bg-media-status';mediaBox.append(mediaStatus);
  const mediaActions=el('div','stqq-bg-media-actions');
- const mediaStart=el('button','menu_button','启动后台保活');mediaStart.type='button';
- const mediaStop=el('button','menu_button','停止保活');mediaStop.type='button';mediaStop.disabled=true;
- mediaStart.addEventListener('click',async()=>{mediaStart.disabled=true;const ok=await startMediaKeepAlive(data=>{renderMediaKeepAliveStatus(data);mediaStop.disabled=!data.active;});mediaStart.disabled=ok;mediaStop.disabled=!ok;});
- mediaStop.addEventListener('click',()=>{stopMediaKeepAlive(data=>{renderMediaKeepAliveStatus(data);mediaStart.disabled=false;mediaStop.disabled=true;});});
+ const mediaStart=el('button','menu_button','启动后台保活');mediaStart.id='stqq-bg-media-start';mediaStart.type='button';
+ const mediaStop=el('button','menu_button','停止保活');mediaStop.id='stqq-bg-media-stop';mediaStop.type='button';mediaStop.disabled=true;
+ mediaStart.addEventListener('click',async()=>{mediaStart.disabled=true;await startMediaKeepAlive(renderMediaKeepAliveStatus);});
+ mediaStop.addEventListener('click',()=>{stopMediaKeepAlive(renderMediaKeepAliveStatus);});
  mediaActions.append(mediaStart,mediaStop);mediaBox.append(mediaActions);
  mediaBox.append(el('small','stqq-bg-media-note','请先在 X 浏览器的酒馆网站设置中开启「允许后台播放」。此方法只能降低浏览器进程被回收的概率，不能保证网页 JS 不被冻结，也不能保证 AI 请求一定持续。页面刷新后需要重新手动启动。'));
  body.append(mediaBox);renderMediaKeepAliveStatus();
