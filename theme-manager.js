@@ -114,7 +114,7 @@
 
                 const originalContainer = originalSelect.parentElement;
                 if (!originalContainer) return;
-                originalSelect.style.display = 'none';
+                // Keep the native theme selector visible.
 
                 const managerPanel = document.createElement('div');
                 managerPanel.id = 'theme-manager-panel';
@@ -164,39 +164,61 @@
                         </div>
                         <div class="theme-content"></div>
                     </div>`;
-                originalContainer.prepend(managerPanel);
-
-                // Move the native Advanced Formatting drawer without cloning it,
-                // preserving SillyTavern's original IDs, controls and event handlers.
-                const advancedFormattingDrawer = document.getElementById('advanced-formatting-button');
-                const themeManagerContent = managerPanel.querySelector('#theme-manager-content');
-                if (advancedFormattingDrawer && themeManagerContent && !advancedFormattingDrawer.dataset.tmIntegrated) {
-                    const advancedSection = document.createElement('section');
-                    advancedSection.id = 'tm-advanced-formatting-section';
-                    advancedSection.className = 'tm-advanced-formatting-section';
-                    const advancedToggle = advancedFormattingDrawer.querySelector('.drawer-toggle');
-                    const advancedIcon = advancedToggle?.querySelector('.drawer-icon');
-                    if (advancedIcon) {
-                        advancedIcon.title = '高级格式化设置';
-                        advancedIcon.setAttribute('aria-label', '高级格式化设置');
-                    }
-                    if (advancedToggle) {
-                        const advancedLabel = document.createElement('span');
-                        advancedLabel.className = 'tm-advanced-formatting-label';
-                        advancedLabel.textContent = '高级格式化设置';
-                        advancedToggle.appendChild(advancedLabel);
-                    }
-                    advancedFormattingDrawer.dataset.tmIntegrated = 'true';
-                    advancedSection.appendChild(advancedFormattingDrawer);
-                    const themeList = themeManagerContent.querySelector('.theme-content');
-                    if (themeList) themeList.insertAdjacentElement('afterend', advancedSection);
-                    else themeManagerContent.appendChild(advancedSection);
-                }
-                
+                const shell = document.createElement('dialog');
+                shell.id = 'stqq-theme-dialog';
+                const bar = document.createElement('div');
+                bar.className = 'stqq-theme-dialog-bar';
+                const close = document.createElement('button');
+                close.type = 'button'; close.className = 'menu_button'; close.textContent = '关闭';
+                close.addEventListener('click', () => shell.close());
+                const title = document.createElement('strong'); title.textContent = '主题管理';
+                bar.append(title, close);
+                shell.append(bar, managerPanel);
+                document.body.append(shell);
+                // Native controls stay in their original locations. Proxy buttons invoke native actions.
                 const nativeButtonsContainer = managerPanel.querySelector('#native-buttons-container');
-                nativeButtonsContainer.appendChild(updateButton);
-                nativeButtonsContainer.appendChild(saveAsButton);
-                
+                for (const [source, label] of [[updateButton,'保存主题'],[saveAsButton,'另存主题']]) {
+                    const proxy = document.createElement('button'); proxy.type = 'button';
+                    proxy.className = 'menu_button'; proxy.textContent = label;
+                    proxy.addEventListener('click', () => { shell.close(); source.click(); });
+                    nativeButtonsContainer.append(proxy);
+                }
+                const advancedSection = document.createElement('details');
+                advancedSection.id = 'tm-advanced-formatting-section';
+                const advancedHeader = document.createElement('summary');
+                advancedHeader.textContent = '高级格式化设置';
+                const advancedHost = document.createElement('div');
+                advancedHost.className = 'stqq-advanced-host';
+                advancedSection.append(advancedHeader, advancedHost);
+                shell.append(advancedSection);
+                let nativeFormatting = null, placeholder = null, savedClass = '', savedStyle = null;
+                function restoreFormatting() {
+                    if (!nativeFormatting) return;
+                    if (placeholder?.parentNode) placeholder.replaceWith(nativeFormatting);
+                    nativeFormatting.className = savedClass;
+                    if (savedStyle === null) nativeFormatting.removeAttribute('style'); else nativeFormatting.setAttribute('style', savedStyle);
+                    nativeFormatting = null; placeholder = null;
+                }
+                function mountFormatting() {
+                    if (nativeFormatting) return;
+                    const node = document.getElementById('AdvancedFormatting');
+                    if (!node?.parentNode) { advancedHost.textContent = '当前酒馆版本未找到原生高级格式化面板。'; return; }
+                    nativeFormatting = node; savedClass = node.className; savedStyle = node.getAttribute('style');
+                    placeholder = document.createComment('stqq-native-formatting-position');
+                    node.before(placeholder);
+                    node.classList.remove('drawer-content','closedDrawer','openDrawer');
+                    node.classList.add('stqq-embedded-formatting');
+                    node.style.removeProperty('display');
+                    advancedHost.replaceChildren(node);
+                }
+                advancedSection.addEventListener('toggle', () => {
+                    if (advancedSection.open && shell.open) mountFormatting(); else restoreFormatting();
+                });
+                shell.addEventListener('close', () => { restoreFormatting(); advancedSection.open = false; });
+                shell.addEventListener('stqq-open-theme', () => {
+                    if (!shell.open) shell.showModal();
+                });
+
                 const header = managerPanel.querySelector('#theme-manager-header');
                 const content = managerPanel.querySelector('#theme-manager-content');
                 const toggleIcon = managerPanel.querySelector('#theme-manager-toggle-icon');
@@ -1268,7 +1290,7 @@
                     setTimeout(() => {
                         const userSettingsPanel = document.querySelector('#user-settings-block');
                         if (userSettingsPanel && userSettingsPanel.classList.contains('closedDrawer')) {
-                            document.querySelector('#user-settings-button .drawer-toggle').click();
+                            document.querySelector('#user-settings-button .drawer-toggle')?.click();
                         }
                     }, 150);
 
