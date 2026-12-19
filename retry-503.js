@@ -3,7 +3,8 @@ const GENERATION_PATHS=[
  /^\/api\/novelai\/generate$/,
  /^\/api\/horde\/generate-text$/,
 ];
-const MAX_RETRIES=3, BASE_DELAY_MS=2000, MAX_DELAY_MS=60000;
+const DEFAULT_MAX_RETRIES=5, MAX_ALLOWED_RETRIES=10, BASE_DELAY_MS=2000, MAX_DELAY_MS=60000;
+let maxRetries=DEFAULT_MAX_RETRIES;
 let enabled=true, installed=false, originalFetch=null, wrappedFetch=null, onStatus=()=>{};
 function isReplayableBody(body){
  if(body==null||typeof body==='string'||body instanceof URLSearchParams||body instanceof Blob||body instanceof FormData||body instanceof ArrayBuffer)return true;
@@ -61,23 +62,25 @@ async function callFetch(args){return Array.isArray(args)?Reflect.apply(original
 async function requestWithRetry(input,init){
  if(!enabled||!isTarget(input,init)||!makeRetryable(input,init))return Reflect.apply(originalFetch,window,[input,init]);
  const signal=getSignal(input,init);
- for(let attempt=1;attempt<=MAX_RETRIES+1;attempt++){
+ const retryLimit=maxRetries;
+ for(let attempt=1;attempt<=retryLimit+1;attempt++){
   if(signal?.aborted)throw new DOMException('The operation was aborted','AbortError');
   const response=await callFetch(makeAttempt(input,init));
   if(response.status!==503){
    if(attempt>1)onStatus({state:'recovered',attempt:attempt-1,status:response.status});
    return response;
   }
-  if(attempt>MAX_RETRIES){onStatus({state:'failed',attempt:MAX_RETRIES,status:503});return response;}
+  if(attempt>retryLimit){onStatus({state:'failed',attempt:retryLimit,status:503});return response;}
   const delay=retryDelay(attempt,response);
   try{await response.body?.cancel();}catch{}
-  onStatus({state:'retrying',attempt,maxRetries:MAX_RETRIES,delay,status:503});
+  onStatus({state:'retrying',attempt,maxRetries:retryLimit,delay,status:503});
   try{await wait(delay,signal);}catch(error){onStatus({state:'aborted',attempt,status:503});throw error;}
  }
  throw new Error('503 retry loop ended unexpectedly');
 }
-export function start503Retry(value=true,callback=()=>{}){
+export function start503Retry(value=true,callback=()=>{},retryCount=DEFAULT_MAX_RETRIES){
  enabled=!!value;onStatus=callback;
+ maxRetries=Math.max(1,Math.min(MAX_ALLOWED_RETRIES,Math.round(Number(retryCount)||DEFAULT_MAX_RETRIES)));
  if(installed)return;
  originalFetch=window.fetch;
  wrappedFetch=function(input,init){return requestWithRetry(input,init);};
