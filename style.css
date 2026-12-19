@@ -495,3 +495,14 @@ html.stqq-global-wrap :is(#rm_print_characters_block,#user_avatar_block) .ch_nam
 #theme-manager-panel #AdvancedFormatting {max-height:none;overflow:visible;}
 #theme-manager-panel #AdvancedFormatting .flex-container {min-width:0;}
 #theme-manager-panel #AdvancedFormatting textarea,#theme-manager-panel #AdvancedFormatting input,#theme-manager-panel #AdvancedFormatting select {max-width:100%;box-sizing:border-box;}
+
+/* v1.21.1: compact plain-text status, rendered after settings panel is mounted */
+#stqq-settings #stqq-bg-status,#stqq-settings #stqq-bg-media-status {
+ display:block!important;visibility:visible!important;opacity:1!important;
+ color:var(--SmartThemeBodyColor,inherit)!important;background:none!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;
+ min-height:0!important;height:auto!important;max-height:none!important;
+ margin:0!important;padding:1px 4px!important;font-size:.8em!important;
+ line-height:1.45!important;white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere!important;
+}
+#stqq-settings #stqq-bg-status[data-level="warning"],#stqq-settings #stqq-bg-media-status[data-level="warning"]{color:var(--SmartThemeWarningColor,var(--SmartThemeBodyColor,inherit))!important;}
