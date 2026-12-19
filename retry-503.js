@@ -85,6 +85,7 @@ export function start503Retry(value=true,callback=()=>{}){
 }
 export function stop503Retry(){
  enabled=false;onStatus=()=>{};
- if(installed&&window.fetch===wrappedFetch)window.fetch=originalFetch;
- installed=false;originalFetch=null;wrappedFetch=null;
+ if(installed&&window.fetch===wrappedFetch){window.fetch=originalFetch;installed=false;originalFetch=null;wrappedFetch=null;}
+ // If another extension wrapped our fetch after installation, leave this now-disabled
+ // wrapper in that chain so its delegate remains valid and can be re-enabled later.
 }
