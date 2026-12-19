@@ -480,7 +480,7 @@ html.stqq-global-wrap :is(#rm_print_characters_block,#user_avatar_block) .ch_nam
 #stqq-settings .stqq-503-status[data-level="warning"] {color:var(--SmartThemeWarningColor,#d6a34a);}
 
 /* v1.21.0: grouped settings and Advanced Formatting inside Theme Manager */
-#stqq-settings .stqq-settings-group {display:grid;gap:8px;margin:10px 0;padding:11px;border:1px solid var(--SmartThemeBorderColor);border-radius:10px;min-width:0;box-sizing:border-box;}
+#stqq-settings .stqq-settings-group {display:block;margin:7px 0;padding:0;border:1px solid var(--SmartThemeBorderColor);border-radius:9px;min-width:0;box-sizing:border-box;}
 #stqq-settings .stqq-settings-group-title {font-size:.94em;line-height:1.35;}
 #stqq-settings .stqq-settings-group-description {font-size:.76em;line-height:1.45;opacity:.72;overflow-wrap:anywhere;}
 #stqq-settings .stqq-setting-checkbox {margin:0!important;min-width:0;}
@@ -506,3 +506,16 @@ html.stqq-global-wrap :is(#rm_print_characters_block,#user_avatar_block) .ch_nam
  line-height:1.45!important;white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere!important;
 }
 #stqq-settings #stqq-bg-status[data-level="warning"],#stqq-settings #stqq-bg-media-status[data-level="warning"]{color:var(--SmartThemeWarningColor,var(--SmartThemeBodyColor,inherit))!important;}
+
+/* v1.21.2: native collapsible settings groups, closed by default */
+#stqq-settings .stqq-settings-group-header {display:flex!important;align-items:center;justify-content:space-between;gap:8px;list-style:none;cursor:pointer;padding:9px 10px;min-height:36px;box-sizing:border-box;margin:0!important;user-select:none;}
+#stqq-settings .stqq-settings-group-header::-webkit-details-marker {display:none;}
+#stqq-settings .stqq-settings-group-header::marker {content:"";}
+#stqq-settings .stqq-settings-group-header:focus-visible {outline:2px solid currentColor;outline-offset:-3px;}
+#stqq-settings .stqq-group-arrow {flex:0 0 auto;font-size:.8em;transition:transform .15s ease;}
+#stqq-settings .stqq-settings-group[open] > .stqq-settings-group-header {border-bottom:1px solid var(--SmartThemeBorderColor);}
+#stqq-settings .stqq-settings-group[open] > .stqq-settings-group-header .stqq-group-arrow {transform:rotate(180deg);}
+#stqq-settings .stqq-settings-group-content {min-width:0;padding:9px 10px;gap:8px;}
+#stqq-settings .stqq-settings-group:not([open]) > .stqq-settings-group-content {display:none!important;}
+#stqq-settings .stqq-settings-group[open] > .stqq-settings-group-content {display:grid!important;}
+@media(prefers-reduced-motion:reduce){#stqq-settings .stqq-group-arrow{transition:none;}}
