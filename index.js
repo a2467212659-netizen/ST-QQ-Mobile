@@ -19,7 +19,7 @@ function settingsPanel(){
  if(!host||document.getElementById('stqq-settings'))return;
  const panel=el('div','inline-drawer');panel.id='stqq-settings';
  const toggle=el('div','inline-drawer-toggle inline-drawer-header');
- toggle.append(el('b','', 'QQ风格主页与完整扩展列表'),el('div','inline-drawer-icon fa-solid fa-circle-chevron-down down'));
+ toggle.append(el('b','', '酒馆轻装'),el('div','inline-drawer-icon fa-solid fa-circle-chevron-down down'));
  const body=el('div','inline-drawer-content');body.style.display='none';
  for(const [key,label] of [['ext','完整显示扩展名称'],['home','QQ风格最近聊天'],['persona','User 人设整理（仅当前 Char 绑定）'],['regexWrap','完整显示正则名称（自动换行）']]){
    const row=el('label','checkbox_label'),input=el('input');input.type='checkbox';input.checked=settings[key];row.append(input,document.createTextNode(label));body.append(row);
