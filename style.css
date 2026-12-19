@@ -181,7 +181,7 @@ html.stqq-home #chat .welcomePanel .welcomeHeaderVersionDisplay {
   line-height:1.4!important;
 }
 html.stqq-home #chat .welcomePanel .welcomeHeaderVersionDisplay::after {
-  content:"世界无限，此爱不变";display:block;
+  content:attr(data-stqq-motto);display:block;
   font-size:1em;font-weight:400;letter-spacing:.06em;
   line-height:1.5;margin-top:4px;color:inherit;
 }
@@ -345,3 +345,12 @@ html:is(.stqq-font-chat,.stqq-font-global) #stqq-font-dialog .stqq-font-preview{
 }
 #stqq-persona-filter {padding:5px 8px;margin-bottom:6px;gap:6px;}
 #stqq-persona-filter > button.menu_button {min-height:26px!important;padding:3px 7px!important;}
+
+/* v1.16.2: customizable welcome motto */
+html.stqq-home #chat .welcomePanel .welcomeHeaderVersionDisplay[data-stqq-motto=""]::after {display:none!important;}
+html.stqq-home #chat .welcomePanel .welcomeHeaderVersionDisplay:not([data-stqq-motto])::after {content:"世界无限，此爱不变";}
+html.stqq-home #chat .welcomePanel .welcomeHeaderVersionDisplay::after {white-space:pre-wrap;overflow-wrap:anywhere;}
+#stqq-settings .stqq-motto-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 7px;align-items:center;margin:8px 0;min-width:0;}
+#stqq-settings .stqq-motto-row>label {grid-column:1/-1;font-size:.9em;}
+#stqq-settings .stqq-motto-row>input {width:100%!important;min-width:0!important;box-sizing:border-box!important;margin:0!important;}
+#stqq-settings .stqq-motto-row>button {width:auto!important;min-width:0!important;height:auto!important;min-height:30px!important;padding:5px 8px!important;margin:0!important;white-space:nowrap!important;writing-mode:horizontal-tb!important;font-size:.8em!important;}
